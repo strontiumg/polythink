@@ -14,7 +14,7 @@ use std::{
     collections::BTreeSet,
     fs,
     io::Write,
-    path::{Component, Path},
+    path::{Component, Path, PathBuf},
     time::{SystemTime, UNIX_EPOCH},
 };
 use uuid::Uuid;
