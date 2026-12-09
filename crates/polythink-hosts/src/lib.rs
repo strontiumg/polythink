@@ -162,13 +162,18 @@ pub fn install_mcp_bridge(
         .map_err(|error| HostBridgeError::InvalidWorkspace(error.to_string()))?;
     if !polythink_repo.is_dir()
         || !polythink_repo.join("Cargo.toml").is_file()
-        || !polythink_repo.join("crates/polythink-mcp/Cargo.toml").is_file()
+        || !polythink_repo
+            .join("crates/polythink-mcp/Cargo.toml")
+            .is_file()
     {
         return Err(HostBridgeError::InvalidWorkspace(
             "polythink_repo must be a PolyThink checkout containing Cargo.toml and crates/polythink-mcp/Cargo.toml".into(),
         ));
     }
-    let manifest = polythink_repo.join("Cargo.toml").to_string_lossy().to_string();
+    let manifest = polythink_repo
+        .join("Cargo.toml")
+        .to_string_lossy()
+        .to_string();
     let workspace_text = host_project.to_string_lossy().to_string();
     let args = vec![
         "run".to_owned(),
@@ -359,7 +364,8 @@ mod tests {
         fs::write(
             &config,
             r#"{"mcpServers":{"existing":{"command":"node","args":["server.js"]}}}"#,
-        ).unwrap();
+        )
+        .unwrap();
 
         let result = install_mcp_bridge(project.path(), poly.path(), "cursor", "cargo").unwrap();
         assert!(result.config_path.ends_with(".cursor/mcp.json"));
@@ -367,11 +373,25 @@ mod tests {
         assert!(value["mcpServers"]["existing"].is_object());
         assert_eq!(
             value["mcpServers"]["polythink"]["env"]["POLYTHINK_WORKSPACE"].as_str(),
-            Some(project.path().canonicalize().unwrap().to_string_lossy().as_ref())
+            Some(
+                project
+                    .path()
+                    .canonicalize()
+                    .unwrap()
+                    .to_string_lossy()
+                    .as_ref()
+            )
         );
         assert_eq!(
             value["mcpServers"]["polythink"]["args"][2].as_str(),
-            Some(poly.path().canonicalize().unwrap().join("Cargo.toml").to_string_lossy().as_ref())
+            Some(
+                poly.path()
+                    .canonicalize()
+                    .unwrap()
+                    .join("Cargo.toml")
+                    .to_string_lossy()
+                    .as_ref()
+            )
         );
     }
 
@@ -380,12 +400,20 @@ mod tests {
         let (project, poly) = locations();
         install_mcp_bridge(project.path(), poly.path(), "opencode", "cargo").unwrap();
         let value: JsonValue =
-            serde_json::from_slice(&fs::read(project.path().join("opencode.json")).unwrap()).unwrap();
+            serde_json::from_slice(&fs::read(project.path().join("opencode.json")).unwrap())
+                .unwrap();
         assert_eq!(value["mcp"]["servers"]["polythink"]["type"], "local");
         assert!(value["mcp"]["servers"]["polythink"]["command"].is_array());
         assert_eq!(
             value["mcp"]["servers"]["polythink"]["cwd"].as_str(),
-            Some(project.path().canonicalize().unwrap().to_string_lossy().as_ref())
+            Some(
+                project
+                    .path()
+                    .canonicalize()
+                    .unwrap()
+                    .to_string_lossy()
+                    .as_ref()
+            )
         );
     }
 
@@ -404,25 +432,48 @@ mod tests {
         );
         assert_eq!(
             value["mcp_servers"]["polythink"]["args"][2].as_str(),
-            Some(poly.path().canonicalize().unwrap().join("Cargo.toml").to_string_lossy().as_ref())
+            Some(
+                poly.path()
+                    .canonicalize()
+                    .unwrap()
+                    .join("Cargo.toml")
+                    .to_string_lossy()
+                    .as_ref()
+            )
         );
     }
 
     #[test]
     fn installs_grok_build_agents_window_bridge_using_cursor_compatible_mcp_config() {
         let (project, poly) = locations();
-        let installed = install_mcp_bridge(project.path(), poly.path(), "grok-build", "cargo").unwrap();
+        let installed =
+            install_mcp_bridge(project.path(), poly.path(), "grok-build", "cargo").unwrap();
         assert!(installed.config_path.ends_with(".cursor/mcp.json"));
         assert_eq!(installed.native_agent_path, ".cursor/agents/");
-        let value: JsonValue = serde_json::from_slice(&fs::read(installed.config_path).unwrap()).unwrap();
+        let value: JsonValue =
+            serde_json::from_slice(&fs::read(installed.config_path).unwrap()).unwrap();
         assert!(value["mcpServers"]["polythink"].is_object());
         assert_eq!(
             value["mcpServers"]["polythink"]["env"]["POLYTHINK_WORKSPACE"].as_str(),
-            Some(project.path().canonicalize().unwrap().to_string_lossy().as_ref())
+            Some(
+                project
+                    .path()
+                    .canonicalize()
+                    .unwrap()
+                    .to_string_lossy()
+                    .as_ref()
+            )
         );
         assert_eq!(
             value["mcpServers"]["polythink"]["args"][2].as_str(),
-            Some(poly.path().canonicalize().unwrap().join("Cargo.toml").to_string_lossy().as_ref())
+            Some(
+                poly.path()
+                    .canonicalize()
+                    .unwrap()
+                    .join("Cargo.toml")
+                    .to_string_lossy()
+                    .as_ref()
+            )
         );
     }
 

@@ -155,17 +155,17 @@ fn main() -> Result<()> {
                     "this host has no verified native MCP configuration; use its existing skill/subagent adapter"
                 );
             }
-            let installed = install_mcp_bridge(
-                &workspace,
-                &polythink_repo,
-                &host,
-                &cargo_command,
-            )?;
+            let installed = install_mcp_bridge(&workspace, &polythink_repo, &host, &cargo_command)?;
             println!("Installed Rust MCP bridge for {}.", installed.host);
             println!("Target project config: {}", installed.config_path.display());
             println!("PolyThink source checkout: {}", polythink_repo.display());
-            println!("Native role-agent directory: {}", installed.native_agent_path);
-            println!("Use the existing V14 installer to install the native skill and role-card files.");
+            println!(
+                "Native role-agent directory: {}",
+                installed.native_agent_path
+            );
+            println!(
+                "Use the existing V14 installer to install the native skill and role-card files."
+            );
         }
         Commands::EvolutionInit { workspace } => {
             let store = EvolutionStore::open_workspace(&workspace)?;
