@@ -238,8 +238,7 @@ pub fn install_mcp_bridge(
                     "type": "local",
                     "command": command,
                     "environment": { "POLYTHINK_WORKSPACE": workspace_text },
-                    "cwd": workspace_text,
-                    "enabled": true
+                    "cwd": workspace_text
                 }),
             );
             write_json(&config_path, &JsonValue::Object(root))?;
@@ -404,6 +403,7 @@ mod tests {
                 .unwrap();
         assert_eq!(value["mcp"]["servers"]["polythink"]["type"], "local");
         assert!(value["mcp"]["servers"]["polythink"]["command"].is_array());
+        assert!(value["mcp"]["servers"]["polythink"].get("enabled").is_none());
         assert_eq!(
             value["mcp"]["servers"]["polythink"]["cwd"].as_str(),
             Some(
