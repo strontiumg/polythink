@@ -2,6 +2,7 @@ use polythink_core::{Session, TaskSpec};
 use polythink_memory::Store;
 use polythink_orchestrator::{AgentOutcome, AgentTask};
 use polythink_runtime::{AgentPrompt, Runtime};
+
 use rmcp::{
     ErrorData as McpError, ServiceExt,
     handler::server::wrapper::Parameters,
@@ -76,6 +77,19 @@ struct AgentPromptInput {
 #[derive(Debug, Deserialize, JsonSchema)]
 struct RunAgentBatchParams {
     tasks: Vec<AgentPromptInput>,
+}
+
+fn default_rounds() -> u8 { 2 }
+
+#[derive(Debug, Deserialize, JsonSchema)]
+struct RunFullWorkflowParams {
+    objective: String,
+    #[serde(default)]
+    success_criteria: Vec<String>,
+    #[serde(default)]
+    constraints: Vec<String>,
+    #[serde(default = "default_rounds")]
+    rounds: u8,
 }
 
 #[derive(Clone)]
@@ -256,6 +270,47 @@ impl PolyThinkServer {
         }).collect();
         serde_json::to_string_pretty(&results)
             .map_err(|error| McpError::internal_error(error.to_string(), None))
+    }
+
+    #[tool(description = "Run the complete PolyThink task workflow: Lead Plan V0, ten independent specialists, alternative-plan synthesis, sequential two-way debate rounds against the same Lead, three fresh blind judges, final Lead synthesis, and Meta-Evaluator. Requires .polythink/runtime.json and explicit user approval for provider API costs. Two rounds make approximately 97 model calls.")]
+    async fn polythink_run_full_workflow(
+        &self,
+        Parameters(params): Parameters<RunFullWorkflowParams>,
+    ) -> Result<String, McpError> {
+        let runtime = self.runtime.clone().ok_or_else(|| {
+            McpError::invalid_params(
+                "PolyThink API runtime is not configured. Add .polythink/runtime.json, set the referenced provider environment variables, and restart the MCP server.",
+                None,
+            )
+        })?;
+        let task = TaskSpec::new(params.objective, params.success_criteria, params.constraints)
+            .map_err(|error| McpError::invalid_params(error.to_string(), None))?;
+
+        let store = Arc::clone(&self.store);
+        let checkpoint = move |session: &Session| -> Result<(), String> {
+            let mut database = store
+                .lock()
+                .map_err(|_| "PolyThink session store lock is poisoned".to_owned())?;
+            database.save_session(session).map_err(|error| error.to_string())
+        };
+
+        match polythink_workflow::run_full_workflow(runtime.as_ref(), task, params.rounds, checkpoint).await {
+            Ok(session) => serde_json::to_string_pretty(&json!({
+                "status": "completed",
+                "session": session
+            }))
+            .map_err(|error| McpError::internal_error(error.to_string(), None)),
+            Err(failure) => {
+                // Every successful stage is checkpointed. Save the final partial state too.
+                self.save_session(&failure.partial_session)?;
+                serde_json::to_string_pretty(&json!({
+                    "status": "incomplete",
+                    "error": failure.error.to_string(),
+                    "partial_session": failure.partial_session
+                }))
+                .map_err(|error| McpError::internal_error(error.to_string(), None))
+            }
+        }
     }
 
     #[tool(description = "Complete a PolyThink session. Every recorded Lead-agent exchange must already be resolved.")]

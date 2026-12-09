@@ -19,18 +19,21 @@
     }
   },
   "routes": {
-    "lead": {
-      "provider": "anthropic",
-      "model": "YOUR_CLAUDE_MODEL_ID"
-    },
-    "pt-systems-architect": {
-      "provider": "openai",
-      "model": "YOUR_OPENAI_MODEL_ID"
-    },
-    "pt-research-evidence": {
-      "provider": "local-ollama",
-      "model": "YOUR_LOCAL_MODEL_ID"
-    }
+    "lead": {"provider":"anthropic","model":"YOUR_CLAUDE_MODEL_ID"},
+    "pt-systems-architect": {"provider":"openai","model":"YOUR_OPENAI_MODEL_ID"},
+    "pt-research-evidence": {"provider":"anthropic","model":"YOUR_CLAUDE_MODEL_ID"},
+    "pt-domain-specialist": {"provider":"openai","model":"YOUR_OPENAI_MODEL_ID"},
+    "pt-quantitative-analyst": {"provider":"openai","model":"YOUR_OPENAI_MODEL_ID"},
+    "pt-user-operator": {"provider":"anthropic","model":"YOUR_CLAUDE_MODEL_ID"},
+    "pt-red-team": {"provider":"openai","model":"YOUR_OPENAI_MODEL_ID"},
+    "pt-contrarian": {"provider":"local-ollama","model":"YOUR_LOCAL_MODEL_ID"},
+    "pt-experiment-designer": {"provider":"openai","model":"YOUR_OPENAI_MODEL_ID"},
+    "pt-risk-auditor": {"provider":"anthropic","model":"YOUR_CLAUDE_MODEL_ID"},
+    "pt-simplicity-optimizer": {"provider":"local-ollama","model":"YOUR_LOCAL_MODEL_ID"},
+    "pt-judge-logic": {"provider":"anthropic","model":"YOUR_CLAUDE_MODEL_ID"},
+    "pt-judge-evidence": {"provider":"openai","model":"YOUR_OPENAI_MODEL_ID"},
+    "pt-judge-risk": {"provider":"anthropic","model":"YOUR_CLAUDE_MODEL_ID"},
+    "pt-meta-evaluator": {"provider":"openai","model":"YOUR_OPENAI_MODEL_ID"}
   },
   "max_parallel": 5,
   "timeout_seconds": 180
