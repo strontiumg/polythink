@@ -15,6 +15,8 @@
   <img src="https://img.shields.io/badge/version-V14.0.0-5865F2" alt="Release V14.0.0"/>
   <img src="https://img.shields.io/badge/agent%20profiles-25-0EA5A4" alt="25 agent profiles"/>
   <img src="https://img.shields.io/badge/Python-3.11%2B-3776AB" alt="Python 3.11+"/>
+  <img src="https://img.shields.io/badge/Rust%20engine-preview%200.1.0-orange" alt="Rust engine preview 0.1.0"/>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-green.svg" alt="MIT License"/></a>
 </p>
 
 <p align="center">
@@ -240,9 +242,9 @@ If PolyThink is useful, the most valuable support is practical: try it, report r
 
 **Try it in one project. Tell us what worked, what failed, and which agent host you want supported next.**
 
-## License status
+## License
 
-This repository is public, but a license has not yet been selected. Until a `LICENSE` file is added, do not assume that public visibility grants permission to redistribute or create derivative works. Maintainers should choose and add an explicit license before presenting PolyThink as an open-source project.
+PolyThink is released under the [MIT License](LICENSE). Copyright (c) 2026 strontiumg. The license permits use, copying, modification, distribution, sublicensing, and sale, subject to preserving the copyright and permission notice. The software is provided without warranty; see the full license text for the terms.
 
 ---
 

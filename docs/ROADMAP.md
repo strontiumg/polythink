@@ -13,6 +13,18 @@ This is an intent document, not a promise that every item is scheduled or implem
 - Optional Anthropic and OpenAI-compatible API runtime.
 - Offline tests, security preflight, and GitHub Actions.
 
+## Rust engine migration — current preview 0.1.0
+
+The Rust workspace is available alongside V14. The current preview provides the domain state machine, SQLite session store, CLI, and MCP stdio server. It does not replace the Python provider runtime or autonomously launch model agents yet.
+
+Next engineering gates:
+- Commit and maintain a Cargo.lock for reproducible binary builds.
+- Add migration tests from V14 JSON session records into SQLite.
+- Add async provider adapters with endpoint validation, bounded concurrency, cancellation, and cost budgets.
+- Implement persistent agent/session recovery.
+- Port benchmark and candidate-evolution execution.
+- Run paired V14-versus-Rust evaluations before any default-runtime switch.
+
 ## Near-term priorities
 
 ### V14.x — Adoption and reliability

@@ -130,6 +130,21 @@ Improvements:
 - GitHub Actions for tests, repository preflight, and CodeQL analysis.
 - Updated security, brand, installation, migration, and contribution documentation.
 
+### Rust Engine Preview 0.1.0 — Parallel implementation
+
+This is a preview code line alongside V14, not a replacement V15 release.
+
+- Added a Cargo workspace with `polythink-core`, `polythink-memory`, `polythink-mcp`, and `polythink-cli`.
+- Added typed task, plan version, independent assessment, and Lead-agent exchange models.
+- Added state-machine enforcement for challenge → Lead response → same-agent rebuttal → Lead resolution.
+- Added SQLite persistence under `.polythink/engine.sqlite3`.
+- Added CLI commands for initialization, session creation, and session inspection.
+- Added an MCP stdio server exposing session and debate-state tools to compatible hosts.
+- Added a Rust CI workflow for formatting, workspace tests, Clippy, and release builds.
+- Adopted the MIT License.
+
+The preview currently records and validates workflow state. The existing V14 host skill still performs model reasoning; autonomous provider routing and native subagent orchestration have not yet been ported to Rust.
+
 ## What is not claimed
 
 - V0–V8 are not represented as public Git tags or independently installable releases.
