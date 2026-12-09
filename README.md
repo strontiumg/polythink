@@ -195,6 +195,7 @@ The detailed, transparent timeline—including what is known and what was not pr
 - [Security review](SECURITY-REVIEW.md)
 - [Contributing](CONTRIBUTING.md)
 - [Support](SUPPORT.md)
+- [Project discovery and adoption checklist](docs/PROJECT-DISCOVERY.md)
 
 ## Development and validation
 

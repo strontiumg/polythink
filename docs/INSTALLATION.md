@@ -90,10 +90,11 @@ git clone https://github.com/strontiumg/polythink.git
 cd polythink
 ```
 
-For all eight built-in adapters in the current project:
+For all eight built-in adapters in a target project (replace the path with your project directory):
 
 ```bash
-python3 install.py --platform all --scope workspace --root "$PWD"
+TARGET_PROJECT="/absolute/path/to/your/project"
+python3 install.py --platform all --scope workspace --root "$TARGET_PROJECT"
 ```
 
 For all eight adapters globally:
