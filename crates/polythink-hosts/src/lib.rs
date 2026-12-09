@@ -173,7 +173,7 @@ pub fn install_mcp_bridge(
     match host.format {
         ConfigFormat::JsonMcpServers => {
             let mut root = read_json_object(&config_path)?;
-            let servers = root.entry("mcpServers".into())
+            let servers = root.entry(String::from("mcpServers"))
                 .or_insert_with(|| JsonValue::Object(JsonMap::new()));
             let servers = servers.as_object_mut().ok_or_else(|| HostBridgeError::InvalidConfig(
                 "mcpServers must be a JSON object".into()
@@ -187,12 +187,12 @@ pub fn install_mcp_bridge(
         }
         ConfigFormat::OpenCodeJson => {
             let mut root = read_json_object(&config_path)?;
-            let mcp = root.entry("mcp".into())
+            let mcp = root.entry(String::from("mcp"))
                 .or_insert_with(|| JsonValue::Object(JsonMap::new()));
             let mcp = mcp.as_object_mut().ok_or_else(|| HostBridgeError::InvalidConfig(
                 "mcp must be a JSON object".into()
             ))?;
-            let servers = mcp.entry("servers".into())
+            let servers = mcp.entry(String::from("servers"))
                 .or_insert_with(|| JsonValue::Object(JsonMap::new()));
             let servers = servers.as_object_mut().ok_or_else(|| HostBridgeError::InvalidConfig(
                 "mcp.servers must be a JSON object".into()
