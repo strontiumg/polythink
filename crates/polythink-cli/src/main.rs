@@ -20,7 +20,10 @@ struct Cli {
 #[derive(Debug, Subcommand)]
 enum Commands {
     /// Initialize local PolyThink SQLite and Evolution state.
-    Init { #[arg(long, default_value = ".")] workspace: PathBuf },
+    Init {
+        #[arg(long, default_value = ".")]
+        workspace: PathBuf,
+    },
     /// Create and persist a task session.
     CreateSession {
         objective: String,
@@ -48,7 +51,10 @@ enum Commands {
         cargo_command: String,
     },
     /// Initialize the separate Evolution Council candidate store.
-    EvolutionInit { #[arg(long, default_value = ".")] workspace: PathBuf },
+    EvolutionInit {
+        #[arg(long, default_value = ".")]
+        workspace: PathBuf,
+    },
     /// Show a saved Evolution Council proposal.
     EvolutionShow {
         proposal_id: String,
@@ -90,28 +96,42 @@ fn main() -> Result<()> {
     let cli = Cli::parse();
     match cli.command {
         Commands::Init { workspace } => {
-            let store = Store::open_workspace(&workspace)
-                .with_context(|| format!("could not initialize PolyThink in {}", workspace.display()))?;
+            let store = Store::open_workspace(&workspace).with_context(|| {
+                format!("could not initialize PolyThink in {}", workspace.display())
+            })?;
             let evolution = EvolutionStore::open_workspace(&workspace)?;
-            println!("PolyThink SQLite state: {}", store.database_path().display());
+            println!(
+                "PolyThink SQLite state: {}",
+                store.database_path().display()
+            );
             println!("Evolution candidate store: {}", evolution.root().display());
         }
-        Commands::CreateSession { objective, success_criteria, constraints, workspace } => {
+        Commands::CreateSession {
+            objective,
+            success_criteria,
+            constraints,
+            workspace,
+        } => {
             let task = TaskSpec::new(objective, success_criteria, constraints)?;
             let session = Session::new(task);
             let mut store = Store::open_workspace(&workspace)?;
             store.save_session(&session)?;
             println!("{}", serde_json::to_string_pretty(&session)?);
         }
-        Commands::ShowSession { session_id, workspace } => {
+        Commands::ShowSession {
+            session_id,
+            workspace,
+        } => {
             let store = Store::open_workspace(&workspace)?;
-            let session = store.get_session(&session_id)?
+            let session = store
+                .get_session(&session_id)?
                 .with_context(|| format!("PolyThink session not found: {session_id}"))?;
             println!("{}", serde_json::to_string_pretty(&session)?);
         }
         Commands::HostList => {
             for host in HOSTS {
-                println!("{}\t{}\t{}\t{}",
+                println!(
+                    "{}\t{}\t{}\t{}",
                     host.id,
                     host.name,
                     host.config_path.unwrap_or("manual/native adapter"),
@@ -119,27 +139,50 @@ fn main() -> Result<()> {
                 );
             }
         }
-        Commands::HostInstall { host, workspace, cargo_command } => {
+        Commands::HostInstall {
+            host,
+            workspace,
+            cargo_command,
+        } => {
             let definition = host_definition(&host)?;
             let installed = install_mcp_bridge(&workspace, &host, &cargo_command)?;
             println!("Installed Rust MCP bridge for {}.", installed.host);
             println!("Config: {}", installed.config_path.display());
-            println!("Native role-agent directory: {}", installed.native_agent_path);
-            println!("The existing V14 installer remains responsible for installing native skill and role-card files.");
+            println!(
+                "Native role-agent directory: {}",
+                installed.native_agent_path
+            );
+            println!(
+                "The existing V14 installer remains responsible for installing native skill and role-card files."
+            );
             if definition.config_path.is_none() {
-                bail!("this host has no verified native MCP configuration; use its existing skill/subagent adapter");
+                bail!(
+                    "this host has no verified native MCP configuration; use its existing skill/subagent adapter"
+                );
             }
         }
         Commands::EvolutionInit { workspace } => {
             let store = EvolutionStore::open_workspace(&workspace)?;
-            println!("Evolution candidate store initialized: {}", store.root().display());
+            println!(
+                "Evolution candidate store initialized: {}",
+                store.root().display()
+            );
         }
-        Commands::EvolutionShow { proposal_id, workspace } => {
+        Commands::EvolutionShow {
+            proposal_id,
+            workspace,
+        } => {
             let store = EvolutionStore::open_workspace(&workspace)?;
             let proposal = store.load_proposal(&proposal_id)?;
             println!("{}", serde_json::to_string_pretty(&proposal)?);
         }
-        Commands::BenchmarkEvaluate { baseline, candidate, reviews, output, suite } => {
+        Commands::BenchmarkEvaluate {
+            baseline,
+            candidate,
+            reviews,
+            output,
+            suite,
+        } => {
             let suite: BenchmarkSuite = match suite {
                 Some(path) => load_json(&path)?,
                 None => bundled_suite()?,
@@ -147,19 +190,17 @@ fn main() -> Result<()> {
             let baseline: BenchmarkResults = load_json(&baseline)?;
             let candidate: BenchmarkResults = load_json(&candidate)?;
             let reviews: ReviewAttestations = load_json(&reviews)?;
-            let report = evaluate_promotion(
-                &suite,
-                &baseline,
-                &candidate,
-                &reviews,
-                &Default::default(),
-            )?;
+            let report =
+                evaluate_promotion(&suite, &baseline, &candidate, &reviews, &Default::default())?;
             if let Some(parent) = output.parent().filter(|path| !path.as_os_str().is_empty()) {
                 fs::create_dir_all(parent)?;
             }
             fs::write(&output, serde_json::to_vec_pretty(&report)?)?;
             println!("Evaluation report: {}", output.display());
-            println!("Eligible for human approval: {}", report.eligible_for_human_approval);
+            println!(
+                "Eligible for human approval: {}",
+                report.eligible_for_human_approval
+            );
             for blocker in &report.blockers {
                 println!("BLOCKER: {blocker}");
             }
@@ -167,14 +208,26 @@ fn main() -> Result<()> {
                 println!("This report does not permit promotion.");
             }
         }
-        Commands::PromoteCandidate { proposal_id, evaluation_report, workspace, approve } => {
+        Commands::PromoteCandidate {
+            proposal_id,
+            evaluation_report,
+            workspace,
+            approve,
+        } => {
             let report: polythink_benchmark::EvaluationReport = load_json(&evaluation_report)?;
             let store = EvolutionStore::open_workspace(&workspace)?;
             let receipt = store.promote_candidate(&proposal_id, &report, approve)?;
             println!("Promoted release: {}", receipt.release_id);
-            println!("Backup and receipt directory: {}/releases/{}", store.root().display(), receipt.release_id);
+            println!(
+                "Backup and receipt directory: {}/releases/{}",
+                store.root().display(),
+                receipt.release_id
+            );
         }
-        Commands::Rollback { release_id, workspace } => {
+        Commands::Rollback {
+            release_id,
+            workspace,
+        } => {
             let store = EvolutionStore::open_workspace(&workspace)?;
             let receipt = store.rollback(&release_id)?;
             println!("Rolled back release: {}", receipt.release_id);

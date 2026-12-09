@@ -41,34 +41,51 @@ impl Store {
         let workspace = workspace.canonicalize()?;
         let state_dir = workspace.join(".polythink");
         if state_dir.exists() && fs::symlink_metadata(&state_dir)?.file_type().is_symlink() {
-            return Err(StoreError::UnsafePath("workspace .polythink directory is a symlink".into()));
+            return Err(StoreError::UnsafePath(
+                "workspace .polythink directory is a symlink".into(),
+            ));
         }
         fs::create_dir_all(&state_dir)?;
         let canonical_state = state_dir.canonicalize()?;
         if !canonical_state.starts_with(&workspace) {
-            return Err(StoreError::UnsafePath("state directory resolves outside the workspace".into()));
+            return Err(StoreError::UnsafePath(
+                "state directory resolves outside the workspace".into(),
+            ));
         }
         Self::open(&canonical_state.join("engine.sqlite3"))
     }
 
     pub fn open(database_path: &Path) -> Result<Self, StoreError> {
-        if database_path.exists() && fs::symlink_metadata(database_path)?.file_type().is_symlink() {
-            return Err(StoreError::UnsafePath("database file must not be a symlink".into()));
+        if database_path.exists()
+            && fs::symlink_metadata(database_path)?
+                .file_type()
+                .is_symlink()
+        {
+            return Err(StoreError::UnsafePath(
+                "database file must not be a symlink".into(),
+            ));
         }
         if let Some(parent) = database_path.parent() {
             fs::create_dir_all(parent)?;
             if fs::symlink_metadata(parent)?.file_type().is_symlink() {
-                return Err(StoreError::UnsafePath("database parent directory must not be a symlink".into()));
+                return Err(StoreError::UnsafePath(
+                    "database parent directory must not be a symlink".into(),
+                ));
             }
         }
         let connection = Connection::open(database_path)?;
         connection.busy_timeout(std::time::Duration::from_secs(5))?;
         connection.execute_batch("PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL;")?;
         connection.execute_batch(SCHEMA)?;
-        Ok(Self { connection, database_path: database_path.to_path_buf() })
+        Ok(Self {
+            connection,
+            database_path: database_path.to_path_buf(),
+        })
     }
 
-    pub fn database_path(&self) -> &Path { &self.database_path }
+    pub fn database_path(&self) -> &Path {
+        &self.database_path
+    }
 
     pub fn save_session(&mut self, session: &Session) -> Result<(), StoreError> {
         let snapshot = serde_json::to_string(session)?;
@@ -92,12 +109,17 @@ impl Store {
     }
 
     pub fn get_session(&self, session_id: &str) -> Result<Option<Session>, StoreError> {
-        let snapshot: Option<String> = self.connection.query_row(
-            "SELECT snapshot_json FROM sessions WHERE id=?1",
-            [session_id],
-            |row| row.get(0),
-        ).optional()?;
-        snapshot.map(|json| serde_json::from_str(&json).map_err(StoreError::from)).transpose()
+        let snapshot: Option<String> = self
+            .connection
+            .query_row(
+                "SELECT snapshot_json FROM sessions WHERE id=?1",
+                [session_id],
+                |row| row.get(0),
+            )
+            .optional()?;
+        snapshot
+            .map(|json| serde_json::from_str(&json).map_err(StoreError::from))
+            .transpose()
     }
 
     pub fn list_recent_sessions(&self, limit: u32) -> Result<Vec<Session>, StoreError> {

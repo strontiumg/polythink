@@ -25,15 +25,25 @@ impl TaskSpec {
     ) -> Result<Self, CoreError> {
         let objective = objective.into().trim().to_owned();
         if objective.is_empty() {
-            return Err(CoreError::InvalidInput("objective must not be empty".into()));
+            return Err(CoreError::InvalidInput(
+                "objective must not be empty".into(),
+            ));
         }
-        Ok(Self { objective, success_criteria, constraints })
+        Ok(Self {
+            objective,
+            success_criteria,
+            constraints,
+        })
     }
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
-pub enum SessionStatus { Planning, Debating, Completed }
+pub enum SessionStatus {
+    Planning,
+    Debating,
+    Completed,
+}
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
@@ -131,7 +141,9 @@ impl Session {
 
     pub fn set_initial_plan(&mut self, content: impl Into<String>) -> Result<u32, CoreError> {
         if self.current_plan.is_some() || !self.exchanges.is_empty() {
-            return Err(CoreError::InvalidTransition("the initial plan can only be set once"));
+            return Err(CoreError::InvalidTransition(
+                "the initial plan can only be set once",
+            ));
         }
         let plan = PlanVersion {
             version: 0,
@@ -148,13 +160,25 @@ impl Session {
     /// This is used after alternative-plan synthesis and final blind-judge review.
     pub fn revise_plan(&mut self, content: impl Into<String>) -> Result<u32, CoreError> {
         if self.status == SessionStatus::Completed {
-            return Err(CoreError::InvalidTransition("completed sessions cannot revise the plan"));
+            return Err(CoreError::InvalidTransition(
+                "completed sessions cannot revise the plan",
+            ));
         }
-        if self.exchanges.last().is_some_and(|exchange| exchange.stage != ExchangeStage::Resolved) {
-            return Err(CoreError::InvalidTransition("resolve the active exchange before revising the plan"));
+        if self
+            .exchanges
+            .last()
+            .is_some_and(|exchange| exchange.stage != ExchangeStage::Resolved)
+        {
+            return Err(CoreError::InvalidTransition(
+                "resolve the active exchange before revising the plan",
+            ));
         }
-        let current = self.current_plan.as_ref()
-            .ok_or(CoreError::InvalidTransition("set the initial plan before revising it"))?;
+        let current = self
+            .current_plan
+            .as_ref()
+            .ok_or(CoreError::InvalidTransition(
+                "set the initial plan before revising it",
+            ))?;
         let content = non_empty(content.into(), "revised plan")?;
         if content == current.content {
             return Ok(current.version);
@@ -177,15 +201,25 @@ impl Session {
         content: impl Into<String>,
     ) -> Result<(), CoreError> {
         if !self.exchanges.is_empty() || self.status != SessionStatus::Planning {
-            return Err(CoreError::InvalidTransition("independent assessments must precede debate"));
+            return Err(CoreError::InvalidTransition(
+                "independent assessments must precede debate",
+            ));
         }
         let agent_id = non_empty(agent_id.into(), "agent id")?;
         let content = non_empty(content.into(), "assessment content")?;
-        if self.independent_assessments.iter().any(|a| a.agent_id == agent_id) {
-            return Err(CoreError::InvalidInput(format!("agent {agent_id} already submitted an assessment")));
+        if self
+            .independent_assessments
+            .iter()
+            .any(|a| a.agent_id == agent_id)
+        {
+            return Err(CoreError::InvalidInput(format!(
+                "agent {agent_id} already submitted an assessment"
+            )));
         }
         self.independent_assessments.push(IndependentAssessment {
-            agent_id, content, created_at_unix_ms: now_ms(),
+            agent_id,
+            content,
+            created_at_unix_ms: now_ms(),
         });
         self.touch();
         Ok(())
@@ -198,16 +232,29 @@ impl Session {
         challenge: impl Into<String>,
     ) -> Result<String, CoreError> {
         if self.status == SessionStatus::Completed {
-            return Err(CoreError::InvalidTransition("completed sessions cannot accept new exchanges"));
+            return Err(CoreError::InvalidTransition(
+                "completed sessions cannot accept new exchanges",
+            ));
         }
-        let plan = self.current_plan.as_ref().ok_or(CoreError::InvalidTransition(
-            "set the Lead's initial plan before starting a debate",
-        ))?;
+        let plan = self
+            .current_plan
+            .as_ref()
+            .ok_or(CoreError::InvalidTransition(
+                "set the Lead's initial plan before starting a debate",
+            ))?;
         if !(1..=3).contains(&round) {
-            return Err(CoreError::InvalidInput("debate round must be between 1 and 3".into()));
+            return Err(CoreError::InvalidInput(
+                "debate round must be between 1 and 3".into(),
+            ));
         }
-        if self.exchanges.last().is_some_and(|e| e.stage != ExchangeStage::Resolved) {
-            return Err(CoreError::InvalidTransition("resolve the previous exchange before starting another"));
+        if self
+            .exchanges
+            .last()
+            .is_some_and(|e| e.stage != ExchangeStage::Resolved)
+        {
+            return Err(CoreError::InvalidTransition(
+                "resolve the previous exchange before starting another",
+            ));
         }
         let agent_id = non_empty(agent_id.into(), "agent id")?;
         let challenge = non_empty(challenge.into(), "challenge")?;
@@ -238,7 +285,9 @@ impl Session {
         let response = non_empty(response.into(), "Lead response")?;
         let exchange = self.exchange_mut(exchange_id)?;
         if exchange.stage != ExchangeStage::AwaitingLeadResponse {
-            return Err(CoreError::InvalidTransition("the Lead can respond only after an agent challenge"));
+            return Err(CoreError::InvalidTransition(
+                "the Lead can respond only after an agent challenge",
+            ));
         }
         exchange.lead_response = Some(response);
         exchange.stage = ExchangeStage::AwaitingAgentRebuttal;
@@ -261,7 +310,9 @@ impl Session {
             });
         }
         if exchange.stage != ExchangeStage::AwaitingAgentRebuttal {
-            return Err(CoreError::InvalidTransition("the same agent can rebut only after the Lead responds"));
+            return Err(CoreError::InvalidTransition(
+                "the same agent can rebut only after the Lead responds",
+            ));
         }
         exchange.agent_rebuttal = Some(rebuttal);
         exchange.stage = ExchangeStage::AwaitingLeadResolution;
@@ -276,21 +327,31 @@ impl Session {
         revised_plan: Option<String>,
     ) -> Result<u32, CoreError> {
         let resolution = non_empty(resolution.into(), "Lead resolution")?;
-        let stage = self.exchanges.iter()
+        let stage = self
+            .exchanges
+            .iter()
             .find(|e| e.id == exchange_id)
             .ok_or_else(|| CoreError::ExchangeNotFound(exchange_id.to_owned()))?
             .stage;
         if stage != ExchangeStage::AwaitingLeadResolution {
-            return Err(CoreError::InvalidTransition("the Lead can resolve only after the same agent rebuts"));
+            return Err(CoreError::InvalidTransition(
+                "the Lead can resolve only after the same agent rebuts",
+            ));
         }
 
-        let current = self.current_plan.as_ref()
+        let current = self
+            .current_plan
+            .as_ref()
             .ok_or(CoreError::InvalidTransition("session has no current plan"))?;
         let next_version = if let Some(content) = revised_plan {
             let content = non_empty(content, "revised plan")?;
             if content != current.content {
                 let version = current.version + 1;
-                let plan = PlanVersion { version, content, created_at_unix_ms: now_ms() };
+                let plan = PlanVersion {
+                    version,
+                    content,
+                    created_at_unix_ms: now_ms(),
+                };
                 self.current_plan = Some(plan.clone());
                 self.plan_history.push(plan);
                 version
@@ -317,24 +378,44 @@ impl Session {
         content: impl Into<String>,
     ) -> Result<(), CoreError> {
         if self.status == SessionStatus::Completed {
-            return Err(CoreError::InvalidTransition("completed sessions cannot accept blind audits"));
+            return Err(CoreError::InvalidTransition(
+                "completed sessions cannot accept blind audits",
+            ));
         }
         if self.current_plan.is_none() {
-            return Err(CoreError::InvalidTransition("a plan is required before blind review"));
+            return Err(CoreError::InvalidTransition(
+                "a plan is required before blind review",
+            ));
         }
-        if self.exchanges.iter().any(|exchange| exchange.stage != ExchangeStage::Resolved) {
-            return Err(CoreError::InvalidTransition("all debate exchanges must be resolved before blind review"));
+        if self
+            .exchanges
+            .iter()
+            .any(|exchange| exchange.stage != ExchangeStage::Resolved)
+        {
+            return Err(CoreError::InvalidTransition(
+                "all debate exchanges must be resolved before blind review",
+            ));
         }
         if self.meta_evaluation.is_some() {
-            return Err(CoreError::InvalidTransition("blind reviews cannot be added after meta-evaluation"));
+            return Err(CoreError::InvalidTransition(
+                "blind reviews cannot be added after meta-evaluation",
+            ));
         }
         if self.blind_audits.len() >= 3 {
-            return Err(CoreError::InvalidTransition("exactly three blind judge reports are supported"));
+            return Err(CoreError::InvalidTransition(
+                "exactly three blind judge reports are supported",
+            ));
         }
         let judge_id = non_empty(judge_id.into(), "judge id")?;
         let content = non_empty(content.into(), "blind audit content")?;
-        if self.blind_audits.iter().any(|audit| audit.judge_id == judge_id) {
-            return Err(CoreError::InvalidInput(format!("judge {judge_id} already submitted an audit")));
+        if self
+            .blind_audits
+            .iter()
+            .any(|audit| audit.judge_id == judge_id)
+        {
+            return Err(CoreError::InvalidInput(format!(
+                "judge {judge_id} already submitted an audit"
+            )));
         }
         self.blind_audits.push(BlindAudit {
             judge_id,
@@ -348,13 +429,19 @@ impl Session {
     /// Record process-only evaluation after all three blind audits are present.
     pub fn set_meta_evaluation(&mut self, content: impl Into<String>) -> Result<(), CoreError> {
         if self.status == SessionStatus::Completed {
-            return Err(CoreError::InvalidTransition("completed sessions cannot accept meta-evaluation"));
+            return Err(CoreError::InvalidTransition(
+                "completed sessions cannot accept meta-evaluation",
+            ));
         }
         if self.blind_audits.len() != 3 {
-            return Err(CoreError::InvalidTransition("three blind judge reports are required before meta-evaluation"));
+            return Err(CoreError::InvalidTransition(
+                "three blind judge reports are required before meta-evaluation",
+            ));
         }
         if self.meta_evaluation.is_some() {
-            return Err(CoreError::InvalidTransition("meta-evaluation has already been recorded"));
+            return Err(CoreError::InvalidTransition(
+                "meta-evaluation has already been recorded",
+            ));
         }
         let content = non_empty(content.into(), "meta-evaluation")?;
         self.meta_evaluation = Some(content);
@@ -364,16 +451,28 @@ impl Session {
 
     pub fn finish(&mut self) -> Result<(), CoreError> {
         if self.current_plan.is_none() {
-            return Err(CoreError::InvalidTransition("a session needs a plan before completion"));
+            return Err(CoreError::InvalidTransition(
+                "a session needs a plan before completion",
+            ));
         }
-        if self.exchanges.iter().any(|e| e.stage != ExchangeStage::Resolved) {
-            return Err(CoreError::InvalidTransition("all Lead-agent exchanges must be resolved before completion"));
+        if self
+            .exchanges
+            .iter()
+            .any(|e| e.stage != ExchangeStage::Resolved)
+        {
+            return Err(CoreError::InvalidTransition(
+                "all Lead-agent exchanges must be resolved before completion",
+            ));
         }
         if self.blind_audits.len() != 3 {
-            return Err(CoreError::InvalidTransition("exactly three blind judge reports are required before completion"));
+            return Err(CoreError::InvalidTransition(
+                "exactly three blind judge reports are required before completion",
+            ));
         }
         if self.meta_evaluation.is_none() {
-            return Err(CoreError::InvalidTransition("meta-evaluation is required before completion"));
+            return Err(CoreError::InvalidTransition(
+                "meta-evaluation is required before completion",
+            ));
         }
         self.status = SessionStatus::Completed;
         self.touch();
@@ -381,24 +480,33 @@ impl Session {
     }
 
     fn exchange_mut(&mut self, exchange_id: &str) -> Result<&mut DebateExchange, CoreError> {
-        self.exchanges.iter_mut().find(|e| e.id == exchange_id)
+        self.exchanges
+            .iter_mut()
+            .find(|e| e.id == exchange_id)
             .ok_or_else(|| CoreError::ExchangeNotFound(exchange_id.to_owned()))
     }
 
-    fn touch(&mut self) { self.updated_at_unix_ms = now_ms(); }
+    fn touch(&mut self) {
+        self.updated_at_unix_ms = now_ms();
+    }
 }
 
 fn non_empty(value: String, field: &str) -> Result<String, CoreError> {
     let value = value.trim().to_owned();
     if value.is_empty() {
-        Err(CoreError::InvalidInput(format!("{field} must not be empty")))
+        Err(CoreError::InvalidInput(format!(
+            "{field} must not be empty"
+        )))
     } else {
         Ok(value)
     }
 }
 
 fn now_ms() -> u128 {
-    SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_millis()
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_millis()
 }
 
 #[cfg(test)]
@@ -415,11 +523,26 @@ mod tests {
     #[test]
     fn enforces_full_lead_agent_exchange() {
         let mut session = sample();
-        let id = session.begin_exchange(1, "pt-red-team", "Retry loop is unbounded").unwrap();
-        assert!(session.record_agent_rebuttal(&id, "pt-red-team", "Add a circuit breaker").is_err());
-        session.record_lead_response(&id, "Bound retries with backoff").unwrap();
-        session.record_agent_rebuttal(&id, "pt-red-team", "Also cap total elapsed time").unwrap();
-        assert_eq!(session.resolve_exchange(&id, "Accept the limits", Some("Plan v1".into())).unwrap(), 1);
+        let id = session
+            .begin_exchange(1, "pt-red-team", "Retry loop is unbounded")
+            .unwrap();
+        assert!(
+            session
+                .record_agent_rebuttal(&id, "pt-red-team", "Add a circuit breaker")
+                .is_err()
+        );
+        session
+            .record_lead_response(&id, "Bound retries with backoff")
+            .unwrap();
+        session
+            .record_agent_rebuttal(&id, "pt-red-team", "Also cap total elapsed time")
+            .unwrap();
+        assert_eq!(
+            session
+                .resolve_exchange(&id, "Accept the limits", Some("Plan v1".into()))
+                .unwrap(),
+            1
+        );
         assert_eq!(session.current_plan.as_ref().unwrap().content, "Plan v1");
         assert_eq!(session.exchanges[0].stage, ExchangeStage::Resolved);
     }
@@ -427,7 +550,9 @@ mod tests {
     #[test]
     fn only_original_agent_can_rebut() {
         let mut session = sample();
-        let id = session.begin_exchange(1, "pt-red-team", "Challenge").unwrap();
+        let id = session
+            .begin_exchange(1, "pt-red-team", "Challenge")
+            .unwrap();
         session.record_lead_response(&id, "Response").unwrap();
         assert!(matches!(
             session.record_agent_rebuttal(&id, "pt-contrarian", "Rebuttal"),
@@ -439,16 +564,32 @@ mod tests {
     fn requires_previous_exchange_to_resolve() {
         let mut session = sample();
         session.begin_exchange(1, "pt-red-team", "First").unwrap();
-        assert!(session.begin_exchange(1, "pt-contrarian", "Second").is_err());
+        assert!(
+            session
+                .begin_exchange(1, "pt-contrarian", "Second")
+                .is_err()
+        );
     }
 
     #[test]
     fn independent_assessments_are_unique_and_precede_debate() {
         let mut session = sample();
-        session.add_independent_assessment("pt-red-team", "Independent view").unwrap();
-        assert!(session.add_independent_assessment("pt-red-team", "Duplicate").is_err());
-        session.begin_exchange(1, "pt-red-team", "Challenge").unwrap();
-        assert!(session.add_independent_assessment("pt-contrarian", "Late view").is_err());
+        session
+            .add_independent_assessment("pt-red-team", "Independent view")
+            .unwrap();
+        assert!(
+            session
+                .add_independent_assessment("pt-red-team", "Duplicate")
+                .is_err()
+        );
+        session
+            .begin_exchange(1, "pt-red-team", "Challenge")
+            .unwrap();
+        assert!(
+            session
+                .add_independent_assessment("pt-contrarian", "Late view")
+                .is_err()
+        );
     }
 
     #[test]
@@ -457,12 +598,24 @@ mod tests {
         assert_eq!(session.revise_plan("Plan v1").unwrap(), 1);
         assert_eq!(session.current_plan.as_ref().unwrap().content, "Plan v1");
 
-        session.add_blind_audit("pt-judge-logic", "Logic review").unwrap();
+        session
+            .add_blind_audit("pt-judge-logic", "Logic review")
+            .unwrap();
         assert!(session.set_meta_evaluation("Process review").is_err());
-        session.add_blind_audit("pt-judge-evidence", "Evidence review").unwrap();
-        session.add_blind_audit("pt-judge-risk", "Risk review").unwrap();
-        assert!(session.add_blind_audit("pt-judge-risk", "Duplicate").is_err());
-        session.set_meta_evaluation("Two repeated objections found").unwrap();
+        session
+            .add_blind_audit("pt-judge-evidence", "Evidence review")
+            .unwrap();
+        session
+            .add_blind_audit("pt-judge-risk", "Risk review")
+            .unwrap();
+        assert!(
+            session
+                .add_blind_audit("pt-judge-risk", "Duplicate")
+                .is_err()
+        );
+        session
+            .set_meta_evaluation("Two repeated objections found")
+            .unwrap();
         assert_eq!(session.blind_audits.len(), 3);
         assert!(session.meta_evaluation.is_some());
     }
@@ -489,10 +642,16 @@ mod tests {
     fn completed_session_rejects_new_exchanges() {
         let mut session = sample();
         session.add_blind_audit("pt-judge-logic", "Logic").unwrap();
-        session.add_blind_audit("pt-judge-evidence", "Evidence").unwrap();
+        session
+            .add_blind_audit("pt-judge-evidence", "Evidence")
+            .unwrap();
         session.add_blind_audit("pt-judge-risk", "Risk").unwrap();
         session.set_meta_evaluation("Process review").unwrap();
         session.finish().unwrap();
-        assert!(session.begin_exchange(1, "pt-red-team", "Too late").is_err());
+        assert!(
+            session
+                .begin_exchange(1, "pt-red-team", "Too late")
+                .is_err()
+        );
     }
 }

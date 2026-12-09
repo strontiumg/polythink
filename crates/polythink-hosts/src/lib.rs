@@ -108,7 +108,9 @@ pub struct InstalledBridge {
 pub enum HostBridgeError {
     #[error("unsupported host: {0}")]
     UnsupportedHost(String),
-    #[error("host uses an existing native skill/subagent adapter; MCP config is not automated: {0}")]
+    #[error(
+        "host uses an existing native skill/subagent adapter; MCP config is not automated: {0}"
+    )]
     ManualOnly(String),
     #[error("workspace path is invalid: {0}")]
     InvalidWorkspace(String),
@@ -123,7 +125,9 @@ pub enum HostBridgeError {
 }
 
 pub fn host_definition(id: &str) -> Result<&'static HostDefinition, HostBridgeError> {
-    HOSTS.iter().find(|host| host.id == id)
+    HOSTS
+        .iter()
+        .find(|host| host.id == id)
         .ok_or_else(|| HostBridgeError::UnsupportedHost(id.to_owned()))
 }
 
@@ -137,9 +141,12 @@ pub fn install_mcp_bridge(
         return Err(HostBridgeError::ManualOnly(host.name.into()));
     }
     if cargo_command.trim().is_empty() {
-        return Err(HostBridgeError::InvalidConfig("cargo command must not be empty".into()));
+        return Err(HostBridgeError::InvalidConfig(
+            "cargo command must not be empty".into(),
+        ));
     }
-    let workspace = workspace.canonicalize()
+    let workspace = workspace
+        .canonicalize()
         .map_err(|error| HostBridgeError::InvalidWorkspace(error.to_string()))?;
     if !workspace.is_dir() || !workspace.join("Cargo.toml").is_file() {
         return Err(HostBridgeError::InvalidWorkspace(
@@ -173,58 +180,78 @@ pub fn install_mcp_bridge(
     match host.format {
         ConfigFormat::JsonMcpServers => {
             let mut root = read_json_object(&config_path)?;
-            let servers = root.entry(String::from("mcpServers"))
+            let servers = root
+                .entry(String::from("mcpServers"))
                 .or_insert_with(|| JsonValue::Object(JsonMap::new()));
-            let servers = servers.as_object_mut().ok_or_else(|| HostBridgeError::InvalidConfig(
-                "mcpServers must be a JSON object".into()
-            ))?;
-            servers.insert("polythink".into(), json!({
-                "command": cargo_command,
-                "args": args,
-                "env": { "POLYTHINK_WORKSPACE": workspace_text }
-            }));
+            let servers = servers.as_object_mut().ok_or_else(|| {
+                HostBridgeError::InvalidConfig("mcpServers must be a JSON object".into())
+            })?;
+            servers.insert(
+                "polythink".into(),
+                json!({
+                    "command": cargo_command,
+                    "args": args,
+                    "env": { "POLYTHINK_WORKSPACE": workspace_text }
+                }),
+            );
             write_json(&config_path, &JsonValue::Object(root))?;
         }
         ConfigFormat::OpenCodeJson => {
             let mut root = read_json_object(&config_path)?;
-            let mcp = root.entry(String::from("mcp"))
+            let mcp = root
+                .entry(String::from("mcp"))
                 .or_insert_with(|| JsonValue::Object(JsonMap::new()));
-            let mcp = mcp.as_object_mut().ok_or_else(|| HostBridgeError::InvalidConfig(
-                "mcp must be a JSON object".into()
-            ))?;
-            let servers = mcp.entry(String::from("servers"))
+            let mcp = mcp.as_object_mut().ok_or_else(|| {
+                HostBridgeError::InvalidConfig("mcp must be a JSON object".into())
+            })?;
+            let servers = mcp
+                .entry(String::from("servers"))
                 .or_insert_with(|| JsonValue::Object(JsonMap::new()));
-            let servers = servers.as_object_mut().ok_or_else(|| HostBridgeError::InvalidConfig(
-                "mcp.servers must be a JSON object".into()
-            ))?;
+            let servers = servers.as_object_mut().ok_or_else(|| {
+                HostBridgeError::InvalidConfig("mcp.servers must be a JSON object".into())
+            })?;
             let mut command = vec![cargo_command.to_owned()];
             command.extend(args);
-            servers.insert("polythink".into(), json!({
-                "type": "local",
-                "command": command,
-                "environment": { "POLYTHINK_WORKSPACE": workspace_text },
-                "cwd": workspace_text,
-                "enabled": true
-            }));
+            servers.insert(
+                "polythink".into(),
+                json!({
+                    "type": "local",
+                    "command": command,
+                    "environment": { "POLYTHINK_WORKSPACE": workspace_text },
+                    "cwd": workspace_text,
+                    "enabled": true
+                }),
+            );
             write_json(&config_path, &JsonValue::Object(root))?;
         }
         ConfigFormat::CodexToml => {
             let mut root = read_toml(&config_path)?;
-            let table = root.as_table_mut().ok_or_else(|| HostBridgeError::InvalidConfig(
-                "Codex config root must be a TOML table".into()
-            ))?;
-            let servers = table.entry("mcp_servers")
+            let table = root.as_table_mut().ok_or_else(|| {
+                HostBridgeError::InvalidConfig("Codex config root must be a TOML table".into())
+            })?;
+            let servers = table
+                .entry("mcp_servers")
                 .or_insert_with(|| toml::Value::Table(toml::map::Map::new()));
-            let servers = servers.as_table_mut().ok_or_else(|| HostBridgeError::InvalidConfig(
-                "mcp_servers must be a TOML table".into()
-            ))?;
+            let servers = servers.as_table_mut().ok_or_else(|| {
+                HostBridgeError::InvalidConfig("mcp_servers must be a TOML table".into())
+            })?;
             let mut entry = toml::map::Map::new();
             entry.insert("command".into(), toml::Value::String(cargo_command.into()));
-            entry.insert("args".into(), toml::Value::Array(args.into_iter().map(toml::Value::String).collect()));
-            entry.insert("env".into(), toml::Value::Table(
-                [("POLYTHINK_WORKSPACE".into(), toml::Value::String(workspace_text))]
-                    .into_iter().collect()
-            ));
+            entry.insert(
+                "args".into(),
+                toml::Value::Array(args.into_iter().map(toml::Value::String).collect()),
+            );
+            entry.insert(
+                "env".into(),
+                toml::Value::Table(
+                    [(
+                        "POLYTHINK_WORKSPACE".into(),
+                        toml::Value::String(workspace_text),
+                    )]
+                    .into_iter()
+                    .collect(),
+                ),
+            );
             servers.insert("polythink".into(), toml::Value::Table(entry));
             write_toml(&config_path, &root)?;
         }
@@ -245,9 +272,9 @@ fn read_json_object(path: &Path) -> Result<JsonMap<String, JsonValue>, HostBridg
     }
     let value: JsonValue = serde_json::from_slice(&fs::read(path)?)
         .map_err(|error| HostBridgeError::InvalidConfig(error.to_string()))?;
-    value.as_object().cloned().ok_or_else(|| HostBridgeError::InvalidConfig(
-        "host config root must be a JSON object".into()
-    ))
+    value.as_object().cloned().ok_or_else(|| {
+        HostBridgeError::InvalidConfig("host config root must be a JSON object".into())
+    })
 }
 
 fn write_json(path: &Path, value: &JsonValue) -> Result<(), HostBridgeError> {
@@ -278,7 +305,9 @@ fn atomic_write(path: &Path, bytes: &[u8]) -> Result<(), std::io::Error> {
         let backup = path.with_extension(format!("polythink-backup-{}", Uuid::new_v4()));
         fs::rename(path, &backup)?;
         match fs::rename(&temp, path) {
-            Ok(()) => { let _ = fs::remove_file(backup); }
+            Ok(()) => {
+                let _ = fs::remove_file(backup);
+            }
             Err(error) => {
                 let _ = fs::rename(backup, path);
                 let _ = fs::remove_file(&temp);
@@ -308,19 +337,33 @@ mod tests {
         let temp = workspace();
         let config = temp.path().join(".cursor/mcp.json");
         fs::create_dir_all(config.parent().unwrap()).unwrap();
-        fs::write(&config, r#"{"mcpServers":{"existing":{"command":"node","args":["server.js"]}}}"#).unwrap();
+        fs::write(
+            &config,
+            r#"{"mcpServers":{"existing":{"command":"node","args":["server.js"]}}}"#,
+        )
+        .unwrap();
         let result = install_mcp_bridge(temp.path(), "cursor", "cargo").unwrap();
         assert!(result.config_path.ends_with(".cursor/mcp.json"));
         let value: JsonValue = serde_json::from_slice(&fs::read(config).unwrap()).unwrap();
         assert!(value["mcpServers"]["existing"].is_object());
-        assert_eq!(value["mcpServers"]["polythink"]["env"]["POLYTHINK_WORKSPACE"].as_str(), Some(temp.path().canonicalize().unwrap().to_string_lossy().as_ref()));
+        assert_eq!(
+            value["mcpServers"]["polythink"]["env"]["POLYTHINK_WORKSPACE"].as_str(),
+            Some(
+                temp.path()
+                    .canonicalize()
+                    .unwrap()
+                    .to_string_lossy()
+                    .as_ref()
+            )
+        );
     }
 
     #[test]
     fn installs_opencode_bridge_with_native_command_array() {
         let temp = workspace();
         install_mcp_bridge(temp.path(), "opencode", "cargo").unwrap();
-        let value: JsonValue = serde_json::from_slice(&fs::read(temp.path().join("opencode.json")).unwrap()).unwrap();
+        let value: JsonValue =
+            serde_json::from_slice(&fs::read(temp.path().join("opencode.json")).unwrap()).unwrap();
         assert_eq!(value["mcp"]["servers"]["polythink"]["type"], "local");
         assert!(value["mcp"]["servers"]["polythink"]["command"].is_array());
     }
@@ -334,7 +377,10 @@ mod tests {
         install_mcp_bridge(temp.path(), "codex", "cargo").unwrap();
         let value: toml::Value = toml::from_str(&fs::read_to_string(config).unwrap()).unwrap();
         assert_eq!(value["profiles"]["default"]["model"].as_str(), Some("test"));
-        assert_eq!(value["mcp_servers"]["polythink"]["command"].as_str(), Some("cargo"));
+        assert_eq!(
+            value["mcp_servers"]["polythink"]["command"].as_str(),
+            Some("cargo")
+        );
     }
 
     #[test]

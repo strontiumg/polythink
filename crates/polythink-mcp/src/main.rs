@@ -5,16 +5,13 @@ use polythink_orchestrator::{AgentOutcome, AgentTask};
 use polythink_runtime::{AgentPrompt, Runtime};
 
 use rmcp::{
-    ErrorData as McpError, ServiceExt,
-    handler::server::wrapper::Parameters,
-    schemars::JsonSchema,
-    tool, tool_router,
-    transport::stdio,
+    ErrorData as McpError, ServiceExt, handler::server::wrapper::Parameters, schemars::JsonSchema,
+    tool, tool_router, transport::stdio,
 };
 use serde::Deserialize;
+use serde_json::{Value, json};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
-use serde_json::{Value, json};
 
 #[derive(Debug, Deserialize, JsonSchema)]
 struct CreateSessionParams {
@@ -26,13 +23,22 @@ struct CreateSessionParams {
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
-struct SessionIdParams { session_id: String }
+struct SessionIdParams {
+    session_id: String,
+}
 
 #[derive(Debug, Deserialize, JsonSchema)]
-struct SetPlanParams { session_id: String, content: String }
+struct SetPlanParams {
+    session_id: String,
+    content: String,
+}
 
 #[derive(Debug, Deserialize, JsonSchema)]
-struct AssessmentParams { session_id: String, agent_id: String, content: String }
+struct AssessmentParams {
+    session_id: String,
+    agent_id: String,
+    content: String,
+}
 
 #[derive(Debug, Deserialize, JsonSchema)]
 struct BeginExchangeParams {
@@ -43,7 +49,11 @@ struct BeginExchangeParams {
 }
 
 #[derive(Debug, Deserialize, JsonSchema)]
-struct ExchangeResponseParams { session_id: String, exchange_id: String, content: String }
+struct ExchangeResponseParams {
+    session_id: String,
+    exchange_id: String,
+    content: String,
+}
 
 #[derive(Debug, Deserialize, JsonSchema)]
 struct AgentRebuttalParams {
@@ -61,8 +71,12 @@ struct ResolveExchangeParams {
     revised_plan: Option<String>,
 }
 
-fn default_max_tokens() -> u32 { 5000 }
-fn default_temperature() -> f64 { 0.2 }
+fn default_max_tokens() -> u32 {
+    5000
+}
+fn default_temperature() -> f64 {
+    0.2
+}
 
 #[derive(Debug, Deserialize, JsonSchema)]
 struct AgentPromptInput {
@@ -82,7 +96,9 @@ struct RunAgentBatchParams {
     cost_authorized: bool,
 }
 
-fn default_rounds() -> u8 { 2 }
+fn default_rounds() -> u8 {
+    2
+}
 
 #[derive(Debug, Deserialize, JsonSchema)]
 struct RunFullWorkflowParams {
@@ -125,14 +141,18 @@ struct PolyThinkServer {
 impl PolyThinkServer {
     fn workflow_summary(session: &Session, status: &str, error: Option<&str>) -> Value {
         let plan = session.current_plan.as_ref();
-        let unresolved = session.exchanges.iter()
+        let unresolved = session
+            .exchanges
+            .iter()
             .find(|exchange| exchange.stage != polythink_core::ExchangeStage::Resolved)
-            .map(|exchange| json!({
-                "exchange_id": exchange.id,
-                "round": exchange.round,
-                "agent_id": exchange.agent_id,
-                "stage": format!("{:?}", exchange.stage)
-            }));
+            .map(|exchange| {
+                json!({
+                    "exchange_id": exchange.id,
+                    "round": exchange.round,
+                    "agent_id": exchange.agent_id,
+                    "stage": format!("{:?}", exchange.stage)
+                })
+            });
         let mut summary = json!({
             "status": status,
             "session_id": session.id,
@@ -165,17 +185,23 @@ impl PolyThinkServer {
     }
 
     fn load_session(&self, id: &str) -> Result<Session, McpError> {
-        let store = self.store.lock()
+        let store = self
+            .store
+            .lock()
             .map_err(|_| McpError::internal_error("session store lock is poisoned", None))?;
-        store.get_session(id)
+        store
+            .get_session(id)
             .map_err(|e| McpError::internal_error(e.to_string(), None))?
             .ok_or_else(|| McpError::invalid_params("unknown PolyThink session_id", None))
     }
 
     fn save_session(&self, session: &Session) -> Result<(), McpError> {
-        let mut store = self.store.lock()
+        let mut store = self
+            .store
+            .lock()
             .map_err(|_| McpError::internal_error("session store lock is poisoned", None))?;
-        store.save_session(session)
+        store
+            .save_session(session)
             .map_err(|e| McpError::internal_error(e.to_string(), None))
     }
 
@@ -187,19 +213,27 @@ impl PolyThinkServer {
 
 #[tool_router(server_handler)]
 impl PolyThinkServer {
-    #[tool(description = "Create a persistent PolyThink task session. The host AI remains responsible for generating the plan and specialist responses.")]
+    #[tool(
+        description = "Create a persistent PolyThink task session. The host AI remains responsible for generating the plan and specialist responses."
+    )]
     fn polythink_create_session(
         &self,
         Parameters(params): Parameters<CreateSessionParams>,
     ) -> Result<String, McpError> {
-        let task = TaskSpec::new(params.objective, params.success_criteria, params.constraints)
-            .map_err(|e| McpError::invalid_params(e.to_string(), None))?;
+        let task = TaskSpec::new(
+            params.objective,
+            params.success_criteria,
+            params.constraints,
+        )
+        .map_err(|e| McpError::invalid_params(e.to_string(), None))?;
         let session = Session::new(task);
         self.save_session(&session)?;
         Self::render(&session)
     }
 
-    #[tool(description = "Retrieve the complete persisted state of a PolyThink session, including plan history and agent exchanges.")]
+    #[tool(
+        description = "Retrieve the complete persisted state of a PolyThink session, including plan history and agent exchanges."
+    )]
     fn polythink_get_session(
         &self,
         Parameters(params): Parameters<SessionIdParams>,
@@ -213,7 +247,8 @@ impl PolyThinkServer {
         Parameters(params): Parameters<SetPlanParams>,
     ) -> Result<String, McpError> {
         let mut session = self.load_session(&params.session_id)?;
-        session.set_initial_plan(params.content)
+        session
+            .set_initial_plan(params.content)
             .map_err(|e| McpError::invalid_params(e.to_string(), None))?;
         self.save_session(&session)?;
         Self::render(&session)
@@ -225,61 +260,76 @@ impl PolyThinkServer {
         Parameters(params): Parameters<AssessmentParams>,
     ) -> Result<String, McpError> {
         let mut session = self.load_session(&params.session_id)?;
-        session.add_independent_assessment(params.agent_id, params.content)
+        session
+            .add_independent_assessment(params.agent_id, params.content)
             .map_err(|e| McpError::invalid_params(e.to_string(), None))?;
         self.save_session(&session)?;
         Self::render(&session)
     }
 
-    #[tool(description = "Start one specialist's challenge against the latest Lead plan. Only one unresolved exchange is allowed at a time.")]
+    #[tool(
+        description = "Start one specialist's challenge against the latest Lead plan. Only one unresolved exchange is allowed at a time."
+    )]
     fn polythink_begin_exchange(
         &self,
         Parameters(params): Parameters<BeginExchangeParams>,
     ) -> Result<String, McpError> {
         let mut session = self.load_session(&params.session_id)?;
-        session.begin_exchange(params.round, params.agent_id, params.challenge)
+        session
+            .begin_exchange(params.round, params.agent_id, params.challenge)
             .map_err(|e| McpError::invalid_params(e.to_string(), None))?;
         self.save_session(&session)?;
         Self::render(&session)
     }
 
-    #[tool(description = "Record the fixed Lead Thinker's response to the active specialist challenge.")]
+    #[tool(
+        description = "Record the fixed Lead Thinker's response to the active specialist challenge."
+    )]
     fn polythink_record_lead_response(
         &self,
         Parameters(params): Parameters<ExchangeResponseParams>,
     ) -> Result<String, McpError> {
         let mut session = self.load_session(&params.session_id)?;
-        session.record_lead_response(&params.exchange_id, params.content)
+        session
+            .record_lead_response(&params.exchange_id, params.content)
             .map_err(|e| McpError::invalid_params(e.to_string(), None))?;
         self.save_session(&session)?;
         Self::render(&session)
     }
 
-    #[tool(description = "Record the rebuttal from the same specialist who opened this exchange. A different agent identity is rejected.")]
+    #[tool(
+        description = "Record the rebuttal from the same specialist who opened this exchange. A different agent identity is rejected."
+    )]
     fn polythink_record_agent_rebuttal(
         &self,
         Parameters(params): Parameters<AgentRebuttalParams>,
     ) -> Result<String, McpError> {
         let mut session = self.load_session(&params.session_id)?;
-        session.record_agent_rebuttal(&params.exchange_id, &params.agent_id, params.content)
+        session
+            .record_agent_rebuttal(&params.exchange_id, &params.agent_id, params.content)
             .map_err(|e| McpError::invalid_params(e.to_string(), None))?;
         self.save_session(&session)?;
         Self::render(&session)
     }
 
-    #[tool(description = "Resolve the exchange after the same agent's rebuttal. An optional changed plan creates a new plan version.")]
+    #[tool(
+        description = "Resolve the exchange after the same agent's rebuttal. An optional changed plan creates a new plan version."
+    )]
     fn polythink_resolve_exchange(
         &self,
         Parameters(params): Parameters<ResolveExchangeParams>,
     ) -> Result<String, McpError> {
         let mut session = self.load_session(&params.session_id)?;
-        session.resolve_exchange(&params.exchange_id, params.resolution, params.revised_plan)
+        session
+            .resolve_exchange(&params.exchange_id, params.resolution, params.revised_plan)
             .map_err(|e| McpError::invalid_params(e.to_string(), None))?;
         self.save_session(&session)?;
         Self::render(&session)
     }
 
-    #[tool(description = "Run a bounded batch of role-routed model calls using .polythink/runtime.json. Each task's agent_id selects its configured provider and model. The caller supplies prompts; this tool does not launch host-native subagent sessions.")]
+    #[tool(
+        description = "Run a bounded batch of role-routed model calls using .polythink/runtime.json. Each task's agent_id selects its configured provider and model. The caller supplies prompts; this tool does not launch host-native subagent sessions."
+    )]
     async fn polythink_run_agent_batch(
         &self,
         Parameters(params): Parameters<RunAgentBatchParams>,
@@ -296,47 +346,72 @@ impl PolyThinkServer {
                 None,
             )
         })?;
-        let tasks = params.tasks.into_iter().map(|task| AgentTask {
-            agent_id: task.agent_id,
-            input: AgentPrompt {
-                system: task.system,
-                prompt: task.prompt,
-                max_tokens: task.max_tokens,
-                temperature: task.temperature,
-            },
-        }).collect();
+        let tasks = params
+            .tasks
+            .into_iter()
+            .map(|task| AgentTask {
+                agent_id: task.agent_id,
+                input: AgentPrompt {
+                    system: task.system,
+                    prompt: task.prompt,
+                    max_tokens: task.max_tokens,
+                    temperature: task.temperature,
+                },
+            })
+            .collect();
 
-        let outcomes = runtime.run_batch(tasks).await
+        let outcomes = runtime
+            .run_batch(tasks)
+            .await
             .map_err(|error| McpError::invalid_params(error.to_string(), None))?;
-        let results: Vec<Value> = outcomes.into_iter().map(|outcome| match outcome {
-            AgentOutcome::Completed { index, agent_id, output, elapsed_ms } => json!({
-                "index": index,
-                "agent_id": agent_id,
-                "status": "completed",
-                "text": output.text,
-                "model": output.model,
-                "usage": output.usage,
-                "elapsed_ms": elapsed_ms
-            }),
-            AgentOutcome::Failed { index, agent_id, error, elapsed_ms } => json!({
-                "index": index,
-                "agent_id": agent_id,
-                "status": "failed",
-                "error": error,
-                "elapsed_ms": elapsed_ms
-            }),
-            AgentOutcome::TimedOut { index, agent_id, timeout_ms } => json!({
-                "index": index,
-                "agent_id": agent_id,
-                "status": "timed_out",
-                "timeout_ms": timeout_ms
-            }),
-        }).collect();
+        let results: Vec<Value> = outcomes
+            .into_iter()
+            .map(|outcome| match outcome {
+                AgentOutcome::Completed {
+                    index,
+                    agent_id,
+                    output,
+                    elapsed_ms,
+                } => json!({
+                    "index": index,
+                    "agent_id": agent_id,
+                    "status": "completed",
+                    "text": output.text,
+                    "model": output.model,
+                    "usage": output.usage,
+                    "elapsed_ms": elapsed_ms
+                }),
+                AgentOutcome::Failed {
+                    index,
+                    agent_id,
+                    error,
+                    elapsed_ms,
+                } => json!({
+                    "index": index,
+                    "agent_id": agent_id,
+                    "status": "failed",
+                    "error": error,
+                    "elapsed_ms": elapsed_ms
+                }),
+                AgentOutcome::TimedOut {
+                    index,
+                    agent_id,
+                    timeout_ms,
+                } => json!({
+                    "index": index,
+                    "agent_id": agent_id,
+                    "status": "timed_out",
+                    "timeout_ms": timeout_ms
+                }),
+            })
+            .collect();
         serde_json::to_string_pretty(&results)
             .map_err(|error| McpError::internal_error(error.to_string(), None))
     }
 
-    #[tool(description = "Run the complete PolyThink task workflow: Lead Plan V0, ten independent specialists, alternative-plan synthesis, sequential two-way debate rounds against the same Lead, three fresh blind judges, final Lead synthesis, and Meta-Evaluator. Requires .polythink/runtime.json and explicit user approval for provider API costs. Two rounds make approximately 97 model calls.")]
+    #[tool(
+        description = "Run the complete PolyThink task workflow: Lead Plan V0, ten independent specialists, alternative-plan synthesis, sequential two-way debate rounds against the same Lead, three fresh blind judges, final Lead synthesis, and Meta-Evaluator. Requires .polythink/runtime.json and explicit user approval for provider API costs. Two rounds make approximately 97 model calls."
+    )]
     async fn polythink_run_full_workflow(
         &self,
         Parameters(params): Parameters<RunFullWorkflowParams>,
@@ -353,18 +428,31 @@ impl PolyThinkServer {
                 None,
             )
         })?;
-        let task = TaskSpec::new(params.objective, params.success_criteria, params.constraints)
-            .map_err(|error| McpError::invalid_params(error.to_string(), None))?;
+        let task = TaskSpec::new(
+            params.objective,
+            params.success_criteria,
+            params.constraints,
+        )
+        .map_err(|error| McpError::invalid_params(error.to_string(), None))?;
 
         let store = Arc::clone(&self.store);
         let checkpoint = move |session: &Session| -> Result<(), String> {
             let mut database = store
                 .lock()
                 .map_err(|_| "PolyThink session store lock is poisoned".to_owned())?;
-            database.save_session(session).map_err(|error| error.to_string())
+            database
+                .save_session(session)
+                .map_err(|error| error.to_string())
         };
 
-        match polythink_workflow::run_full_workflow(runtime.as_ref(), task, params.rounds, checkpoint).await {
+        match polythink_workflow::run_full_workflow(
+            runtime.as_ref(),
+            task,
+            params.rounds,
+            checkpoint,
+        )
+        .await
+        {
             Ok(session) => {
                 self.save_session(&session)?;
                 let summary = Self::workflow_summary(&session, "completed", None);
@@ -375,14 +463,17 @@ impl PolyThinkServer {
                 // Every successful stage is checkpointed. Save the final partial state too.
                 self.save_session(&failure.partial_session)?;
                 let error = failure.error.to_string();
-                let summary = Self::workflow_summary(&failure.partial_session, "incomplete", Some(&error));
+                let summary =
+                    Self::workflow_summary(&failure.partial_session, "incomplete", Some(&error));
                 serde_json::to_string_pretty(&summary)
                     .map_err(|error| McpError::internal_error(error.to_string(), None))
             }
         }
     }
 
-    #[tool(description = "Run the separate PolyThink Evolution Lead and ten-specialist Council. Generates an isolated candidate proposal and debate record; it never edits production. Requires .polythink/runtime.json and explicit user approval for approximately 53 model calls.")]
+    #[tool(
+        description = "Run the separate PolyThink Evolution Lead and ten-specialist Council. Generates an isolated candidate proposal and debate record; it never edits production. Requires .polythink/runtime.json and explicit user approval for approximately 53 model calls."
+    )]
     async fn polythink_run_evolution_council(
         &self,
         Parameters(params): Parameters<RunEvolutionCouncilParams>,
@@ -401,7 +492,8 @@ impl PolyThinkServer {
         })?;
         let store = EvolutionStore::open_workspace(self.workspace.as_ref())
             .map_err(|error| McpError::internal_error(error.to_string(), None))?;
-        let target_files = store.load_target_files(&params.target_paths)
+        let target_files = store
+            .load_target_files(&params.target_paths)
             .map_err(|error| McpError::invalid_params(error.to_string(), None))?;
         let input = EvolutionInput {
             baseline_version: params.baseline_version,
@@ -410,15 +502,21 @@ impl PolyThinkServer {
             evidence_references: params.evidence_references,
             target_files,
         };
-        let run = run_evolution_council(runtime.as_ref(), input).await
+        let run = run_evolution_council(runtime.as_ref(), input)
+            .await
             .map_err(|error| McpError::internal_error(error.to_string(), None))?;
         let proposal_id = run.proposal.proposal_id.clone();
         let recommendation = run.proposal.recommendation;
         let title = run.proposal.title.clone();
-        let targets: Vec<String> = run.proposal.changes.iter()
-            .map(|change| change.target_path.clone()).collect();
+        let targets: Vec<String> = run
+            .proposal
+            .changes
+            .iter()
+            .map(|change| change.target_path.clone())
+            .collect();
         let calls = run.provider_calls_estimate;
-        let proposal_path = store.save_run(&run)
+        let proposal_path = store
+            .save_run(&run)
             .map_err(|error| McpError::internal_error(error.to_string(), None))?;
         serde_json::to_string_pretty(&json!({
             "status": "candidate_proposed",
@@ -433,26 +531,33 @@ impl PolyThinkServer {
         })).map_err(|error| McpError::internal_error(error.to_string(), None))
     }
 
-    #[tool(description = "Retrieve a saved Evolution Council proposal, including its recommendation and target file changes.")]
+    #[tool(
+        description = "Retrieve a saved Evolution Council proposal, including its recommendation and target file changes."
+    )]
     fn polythink_evolution_get_proposal(
         &self,
         Parameters(params): Parameters<EvolutionProposalParams>,
     ) -> Result<String, McpError> {
         let store = EvolutionStore::open_workspace(self.workspace.as_ref())
             .map_err(|error| McpError::internal_error(error.to_string(), None))?;
-        let proposal = store.load_proposal(&params.proposal_id)
+        let proposal = store
+            .load_proposal(&params.proposal_id)
             .map_err(|error| McpError::invalid_params(error.to_string(), None))?;
         serde_json::to_string_pretty(&proposal)
             .map_err(|error| McpError::internal_error(error.to_string(), None))
     }
 
-    #[tool(description = "Complete a PolyThink session. Every recorded Lead-agent exchange must already be resolved.")]
+    #[tool(
+        description = "Complete a PolyThink session. Every recorded Lead-agent exchange must already be resolved."
+    )]
     fn polythink_finish_session(
         &self,
         Parameters(params): Parameters<SessionIdParams>,
     ) -> Result<String, McpError> {
         let mut session = self.load_session(&params.session_id)?;
-        session.finish().map_err(|e| McpError::invalid_params(e.to_string(), None))?;
+        session
+            .finish()
+            .map_err(|e| McpError::invalid_params(e.to_string(), None))?;
         self.save_session(&session)?;
         Self::render(&session)
     }
@@ -471,7 +576,9 @@ async fn main() -> anyhow::Result<()> {
     } else {
         None
     };
-    let service = PolyThinkServer::new(store, runtime, workspace).serve(stdio()).await?;
+    let service = PolyThinkServer::new(store, runtime, workspace)
+        .serve(stdio())
+        .await?;
     service.waiting().await?;
     Ok(())
 }

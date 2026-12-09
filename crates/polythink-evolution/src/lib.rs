@@ -21,16 +21,46 @@ use uuid::Uuid;
 
 const EVOLUTION_LEAD: &str = "pt-evolution-lead";
 const COUNCIL: [AgentCard; 10] = [
-    AgentCard { id: "pt-evo-reasoning-optimizer", card: include_str!("../../../agents/pt-evo-reasoning-optimizer.md") },
-    AgentCard { id: "pt-evo-memory-engineer", card: include_str!("../../../agents/pt-evo-memory-engineer.md") },
-    AgentCard { id: "pt-evo-prompt-architect", card: include_str!("../../../agents/pt-evo-prompt-architect.md") },
-    AgentCard { id: "pt-evo-benchmark-specialist", card: include_str!("../../../agents/pt-evo-benchmark-specialist.md") },
-    AgentCard { id: "pt-evo-model-researcher", card: include_str!("../../../agents/pt-evo-model-researcher.md") },
-    AgentCard { id: "pt-evo-architecture-optimizer", card: include_str!("../../../agents/pt-evo-architecture-optimizer.md") },
-    AgentCard { id: "pt-evo-performance-analyst", card: include_str!("../../../agents/pt-evo-performance-analyst.md") },
-    AgentCard { id: "pt-evo-adversarial-reviewer", card: include_str!("../../../agents/pt-evo-adversarial-reviewer.md") },
-    AgentCard { id: "pt-evo-reliability-engineer", card: include_str!("../../../agents/pt-evo-reliability-engineer.md") },
-    AgentCard { id: "pt-evo-independent-evaluator", card: include_str!("../../../agents/pt-evo-independent-evaluator.md") },
+    AgentCard {
+        id: "pt-evo-reasoning-optimizer",
+        card: include_str!("../../../agents/pt-evo-reasoning-optimizer.md"),
+    },
+    AgentCard {
+        id: "pt-evo-memory-engineer",
+        card: include_str!("../../../agents/pt-evo-memory-engineer.md"),
+    },
+    AgentCard {
+        id: "pt-evo-prompt-architect",
+        card: include_str!("../../../agents/pt-evo-prompt-architect.md"),
+    },
+    AgentCard {
+        id: "pt-evo-benchmark-specialist",
+        card: include_str!("../../../agents/pt-evo-benchmark-specialist.md"),
+    },
+    AgentCard {
+        id: "pt-evo-model-researcher",
+        card: include_str!("../../../agents/pt-evo-model-researcher.md"),
+    },
+    AgentCard {
+        id: "pt-evo-architecture-optimizer",
+        card: include_str!("../../../agents/pt-evo-architecture-optimizer.md"),
+    },
+    AgentCard {
+        id: "pt-evo-performance-analyst",
+        card: include_str!("../../../agents/pt-evo-performance-analyst.md"),
+    },
+    AgentCard {
+        id: "pt-evo-adversarial-reviewer",
+        card: include_str!("../../../agents/pt-evo-adversarial-reviewer.md"),
+    },
+    AgentCard {
+        id: "pt-evo-reliability-engineer",
+        card: include_str!("../../../agents/pt-evo-reliability-engineer.md"),
+    },
+    AgentCard {
+        id: "pt-evo-independent-evaluator",
+        card: include_str!("../../../agents/pt-evo-independent-evaluator.md"),
+    },
 ];
 
 const MAX_TARGET_FILES: usize = 8;
@@ -201,8 +231,10 @@ BASELINE TARGET FILES:
         input.baseline_version,
         input.diagnostics,
         input.benchmark_history,
-        input.evidence_references.join("
-"),
+        input.evidence_references.join(
+            "
+"
+        ),
         baseline_files
     );
     let lead_system = lead_system_prompt();
@@ -241,13 +273,27 @@ You have not seen the Evolution Lead's proposal or any other Council review. Ind
     let mut reviews = Vec::with_capacity(COUNCIL.len());
     for outcome in outcomes {
         match outcome {
-            AgentOutcome::Completed { agent_id, output, .. } => {
-                reviews.push(IndependentCouncilReview { agent_id, review: output.text });
+            AgentOutcome::Completed {
+                agent_id, output, ..
+            } => {
+                reviews.push(IndependentCouncilReview {
+                    agent_id,
+                    review: output.text,
+                });
             }
-            AgentOutcome::Failed { agent_id, error, .. } => {
-                return Err(EvolutionError::AgentFailed { agent_id, detail: error });
+            AgentOutcome::Failed {
+                agent_id, error, ..
+            } => {
+                return Err(EvolutionError::AgentFailed {
+                    agent_id,
+                    detail: error,
+                });
             }
-            AgentOutcome::TimedOut { agent_id, timeout_ms, .. } => {
+            AgentOutcome::TimedOut {
+                agent_id,
+                timeout_ms,
+                ..
+            } => {
                 return Err(EvolutionError::AgentFailed {
                     agent_id,
                     detail: format!("timed out after {timeout_ms} ms"),
@@ -257,12 +303,21 @@ You have not seen the Evolution Lead's proposal or any other Council review. Ind
     }
 
     // The same Evolution Lead synthesizes the proposal after independent reviews.
-    let review_digest = reviews.iter().map(|review| {
-        format!("## {}
-{}", review.agent_id, review.review)
-    }).collect::<Vec<_>>().join("
+    let review_digest = reviews
+        .iter()
+        .map(|review| {
+            format!(
+                "## {}
+{}",
+                review.agent_id, review.review
+            )
+        })
+        .collect::<Vec<_>>()
+        .join(
+            "
 
-");
+",
+        );
     let synthesis = call_one(
         runtime,
         EVOLUTION_LEAD,
@@ -288,8 +343,11 @@ Revise the same candidate proposal. Resolve or preserve each material concern. K
     let mut exchanges = Vec::with_capacity(COUNCIL.len());
     for agent in COUNCIL.iter() {
         let before = serde_json::to_string_pretty(&draft)?;
-        let prior = reviews.iter().find(|review| review.agent_id == agent.id)
-            .map(|review| review.review.as_str()).unwrap_or("");
+        let prior = reviews
+            .iter()
+            .find(|review| review.agent_id == agent.id)
+            .map(|review| review.review.as_str())
+            .unwrap_or("");
         let challenge = call_one(
             runtime,
             agent.id,
@@ -432,33 +490,53 @@ Choose exactly one recommendation: test_candidate, keep_current, or needs_more_e
 
 fn validate_input(input: &EvolutionInput) -> Result<(), EvolutionError> {
     if input.baseline_version.trim().is_empty() || input.diagnostics.trim().is_empty() {
-        return Err(EvolutionError::InvalidInput("baseline_version and diagnostics are required".into()));
+        return Err(EvolutionError::InvalidInput(
+            "baseline_version and diagnostics are required".into(),
+        ));
     }
     if input.diagnostics.len() > 256 * 1024 || input.benchmark_history.len() > 256 * 1024 {
-        return Err(EvolutionError::InvalidInput("diagnostics or benchmark history exceeds 256 KiB".into()));
+        return Err(EvolutionError::InvalidInput(
+            "diagnostics or benchmark history exceeds 256 KiB".into(),
+        ));
     }
     if input.target_files.is_empty() || input.target_files.len() > MAX_TARGET_FILES {
-        return Err(EvolutionError::InvalidInput(format!("between 1 and {MAX_TARGET_FILES} eligible target files are required")));
+        return Err(EvolutionError::InvalidInput(format!(
+            "between 1 and {MAX_TARGET_FILES} eligible target files are required"
+        )));
     }
     let mut total = 0usize;
     let mut paths = BTreeSet::new();
     for file in &input.target_files {
         if !is_eligible_target(&file.path) {
-            return Err(EvolutionError::InvalidInput(format!("target path is protected or outside the candidate allowlist: {}", file.path)));
+            return Err(EvolutionError::InvalidInput(format!(
+                "target path is protected or outside the candidate allowlist: {}",
+                file.path
+            )));
         }
         if !paths.insert(file.path.clone()) {
-            return Err(EvolutionError::InvalidInput(format!("duplicate target path: {}", file.path)));
+            return Err(EvolutionError::InvalidInput(format!(
+                "duplicate target path: {}",
+                file.path
+            )));
         }
         if file.content.len() > MAX_TARGET_FILE_BYTES {
-            return Err(EvolutionError::InvalidInput(format!("target file exceeds size limit: {}", file.path)));
+            return Err(EvolutionError::InvalidInput(format!(
+                "target file exceeds size limit: {}",
+                file.path
+            )));
         }
         if contains_secret_material(&file.content) {
-            return Err(EvolutionError::InvalidInput(format!("target file appears to contain credential material: {}", file.path)));
+            return Err(EvolutionError::InvalidInput(format!(
+                "target file appears to contain credential material: {}",
+                file.path
+            )));
         }
         total += file.content.len();
     }
     if total > MAX_TOTAL_TARGET_BYTES {
-        return Err(EvolutionError::InvalidInput("total target file context exceeds 1 MiB".into()));
+        return Err(EvolutionError::InvalidInput(
+            "total target file context exceeds 1 MiB".into(),
+        ));
     }
     Ok(())
 }
@@ -473,16 +551,31 @@ fn validate_draft(
         || draft.changes.is_empty()
         || draft.changes.len() > MAX_PROPOSAL_CHANGES
     {
-        return Err(EvolutionError::InvalidInput("proposal fields or change count are invalid".into()));
+        return Err(EvolutionError::InvalidInput(
+            "proposal fields or change count are invalid".into(),
+        ));
     }
-    let allowed: BTreeSet<&str> = allowed_files.iter().map(|file| file.path.as_str()).collect();
+    let allowed: BTreeSet<&str> = allowed_files
+        .iter()
+        .map(|file| file.path.as_str())
+        .collect();
     let mut seen = BTreeSet::new();
     for change in &draft.changes {
-        if !allowed.contains(change.target_path.as_str()) || !seen.insert(change.target_path.as_str()) {
-            return Err(EvolutionError::InvalidInput(format!("proposal changed an unapproved or duplicate path: {}", change.target_path)));
+        if !allowed.contains(change.target_path.as_str())
+            || !seen.insert(change.target_path.as_str())
+        {
+            return Err(EvolutionError::InvalidInput(format!(
+                "proposal changed an unapproved or duplicate path: {}",
+                change.target_path
+            )));
         }
-        if change.proposed_content.trim().is_empty() || contains_secret_material(&change.proposed_content) {
-            return Err(EvolutionError::InvalidInput(format!("proposed content is empty or appears to contain secrets: {}", change.target_path)));
+        if change.proposed_content.trim().is_empty()
+            || contains_secret_material(&change.proposed_content)
+        {
+            return Err(EvolutionError::InvalidInput(format!(
+                "proposed content is empty or appears to contain secrets: {}",
+                change.target_path
+            )));
         }
     }
     Ok(())
@@ -492,16 +585,23 @@ fn attach_baseline_hashes(
     changes: Vec<ProposedChangeDraft>,
     baseline: &[EvolutionTargetFile],
 ) -> Result<Vec<ProposedChange>, EvolutionError> {
-    changes.into_iter().map(|change| {
-        let file = baseline.iter().find(|file| file.path == change.target_path)
-            .ok_or_else(|| EvolutionError::InvalidInput("target disappeared from the allowlist".into()))?;
-        Ok(ProposedChange {
-            target_path: change.target_path,
-            reason: change.reason,
-            base_sha256: sha256_bytes(file.content.as_bytes()),
-            proposed_content: change.proposed_content,
+    changes
+        .into_iter()
+        .map(|change| {
+            let file = baseline
+                .iter()
+                .find(|file| file.path == change.target_path)
+                .ok_or_else(|| {
+                    EvolutionError::InvalidInput("target disappeared from the allowlist".into())
+                })?;
+            Ok(ProposedChange {
+                target_path: change.target_path,
+                reason: change.reason,
+                base_sha256: sha256_bytes(file.content.as_bytes()),
+                proposed_content: change.proposed_content,
+            })
         })
-    }).collect()
+        .collect()
 }
 
 fn parse_json<T: for<'de> Deserialize<'de>>(input: &str) -> Result<T, EvolutionError> {
@@ -520,7 +620,8 @@ async fn call_one(
     prompt: &str,
     max_tokens: u32,
 ) -> Result<String, EvolutionError> {
-        let outcomes = runtime.run_batch(vec![AgentTask {
+    let outcomes = runtime
+        .run_batch(vec![AgentTask {
             agent_id: agent_id.to_owned(),
             input: AgentPrompt {
                 system: system.to_owned(),
@@ -528,24 +629,50 @@ async fn call_one(
                 max_tokens,
                 temperature: DEFAULT_TEMPERATURE,
             },
-        }]).await?;
-        match outcomes.into_iter().next() {
-            Some(AgentOutcome::Completed { output, .. }) if !output.text.trim().is_empty() => Ok(output.text),
-            Some(AgentOutcome::Completed { .. }) => Err(EvolutionError::AgentFailed { agent_id: agent_id.into(), detail: "empty output".into() }),
-            Some(AgentOutcome::Failed { error, .. }) => Err(EvolutionError::AgentFailed { agent_id: agent_id.into(), detail: error }),
-            Some(AgentOutcome::TimedOut { timeout_ms, .. }) => Err(EvolutionError::AgentFailed { agent_id: agent_id.into(), detail: format!("timed out after {timeout_ms}ms") }),
-            None => Err(EvolutionError::AgentFailed { agent_id: agent_id.into(), detail: "no result returned".into() }),
+        }])
+        .await?;
+    match outcomes.into_iter().next() {
+        Some(AgentOutcome::Completed { output, .. }) if !output.text.trim().is_empty() => {
+            Ok(output.text)
         }
+        Some(AgentOutcome::Completed { .. }) => Err(EvolutionError::AgentFailed {
+            agent_id: agent_id.into(),
+            detail: "empty output".into(),
+        }),
+        Some(AgentOutcome::Failed { error, .. }) => Err(EvolutionError::AgentFailed {
+            agent_id: agent_id.into(),
+            detail: error,
+        }),
+        Some(AgentOutcome::TimedOut { timeout_ms, .. }) => Err(EvolutionError::AgentFailed {
+            agent_id: agent_id.into(),
+            detail: format!("timed out after {timeout_ms}ms"),
+        }),
+        None => Err(EvolutionError::AgentFailed {
+            agent_id: agent_id.into(),
+            detail: "no result returned".into(),
+        }),
+    }
 }
 
 fn format_baseline_files(files: &[EvolutionTargetFile]) -> String {
-    files.iter().map(|file| {
-        format!("===== {} =====
+    files
+        .iter()
+        .map(|file| {
+            format!(
+                "===== {} =====
 SHA-256: {}
 {}
-", file.path, sha256_bytes(file.content.as_bytes()), file.content)
-    }).collect::<Vec<_>>().join("
-")
+",
+                file.path,
+                sha256_bytes(file.content.as_bytes()),
+                file.content
+            )
+        })
+        .collect::<Vec<_>>()
+        .join(
+            "
+",
+        )
 }
 
 fn council_system(agent: &AgentCard) -> String {
@@ -585,12 +712,19 @@ fn sha256_bytes(bytes: &[u8]) -> String {
 }
 
 fn now_ms() -> u128 {
-    SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_millis()
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_millis()
 }
 
 pub fn is_eligible_target(path: &str) -> bool {
     let candidate = Path::new(path);
-    if candidate.is_absolute() || candidate.components().any(|c| !matches!(c, Component::Normal(_))) {
+    if candidate.is_absolute()
+        || candidate
+            .components()
+            .any(|c| !matches!(c, Component::Normal(_)))
+    {
         return false;
     }
     if path.starts_with("agents/") {
@@ -609,8 +743,11 @@ pub fn is_eligible_target(path: &str) -> bool {
         return !path.starts_with("skill/templates/evolution") && path.ends_with(".md");
     }
     if path.starts_with("sdk_runtime/") {
-        return !path.contains("/scripts/") && !path.contains("/security") &&
-            [".md", ".toml", ".json", ".py"].iter().any(|ext| path.ends_with(ext));
+        return !path.contains("/scripts/")
+            && !path.contains("/security")
+            && [".md", ".toml", ".json", ".py"]
+                .iter()
+                .any(|ext| path.ends_with(ext));
     }
     false
 }
@@ -659,28 +796,48 @@ impl EvolutionStore {
         let workspace = workspace.canonicalize()?;
         let state = workspace.join(".polythink");
         if state.exists() && fs::symlink_metadata(&state)?.file_type().is_symlink() {
-            return Err(EvolutionError::Storage(".polythink must not be a symlink".into()));
+            return Err(EvolutionError::Storage(
+                ".polythink must not be a symlink".into(),
+            ));
         }
         fs::create_dir_all(&state)?;
         let root = state.join("evolution");
         if root.exists() && fs::symlink_metadata(&root)?.file_type().is_symlink() {
-            return Err(EvolutionError::Storage("evolution directory must not be a symlink".into()));
+            return Err(EvolutionError::Storage(
+                "evolution directory must not be a symlink".into(),
+            ));
         }
-        for name in ["proposals", "candidates", "runs", "releases", "memory", "quarantine"] {
+        for name in [
+            "proposals",
+            "candidates",
+            "runs",
+            "releases",
+            "memory",
+            "quarantine",
+        ] {
             let path = root.join(name);
             if path.exists() && fs::symlink_metadata(&path)?.file_type().is_symlink() {
-                return Err(EvolutionError::Storage(format!("{name} directory must not be a symlink")));
+                return Err(EvolutionError::Storage(format!(
+                    "{name} directory must not be a symlink"
+                )));
             }
             fs::create_dir_all(path)?;
         }
         let canonical_root = root.canonicalize()?;
         if !canonical_root.starts_with(&workspace) {
-            return Err(EvolutionError::Storage("evolution storage resolves outside workspace".into()));
+            return Err(EvolutionError::Storage(
+                "evolution storage resolves outside workspace".into(),
+            ));
         }
-        Ok(Self { workspace, root: canonical_root })
+        Ok(Self {
+            workspace,
+            root: canonical_root,
+        })
     }
 
-    pub fn root(&self) -> &Path { &self.root }
+    pub fn root(&self) -> &Path {
+        &self.root
+    }
 
     pub fn load_target_files(
         &self,
@@ -725,10 +882,15 @@ impl EvolutionStore {
                 )));
             }
             total += content.len();
-            files.push(EvolutionTargetFile { path: relative.clone(), content });
+            files.push(EvolutionTargetFile {
+                path: relative.clone(),
+                content,
+            });
         }
         if total > MAX_TOTAL_TARGET_BYTES {
-            return Err(EvolutionError::InvalidInput("total target content exceeds 1 MiB".into()));
+            return Err(EvolutionError::InvalidInput(
+                "total target content exceeds 1 MiB".into(),
+            ));
         }
         Ok(files)
     }
@@ -747,15 +909,26 @@ impl EvolutionStore {
 
         for change in &run.proposal.changes {
             if !is_eligible_target(&change.target_path) {
-                return Err(EvolutionError::Storage(format!("protected candidate path: {}", change.target_path)));
+                return Err(EvolutionError::Storage(format!(
+                    "protected candidate path: {}",
+                    change.target_path
+                )));
             }
             let active = self.workspace.join(&change.target_path);
-            if active.is_symlink() || !active.is_file() || sha256_file(&active)? != change.base_sha256 {
-                return Err(EvolutionError::Storage(format!("baseline changed or is unsafe: {}", change.target_path)));
+            if active.is_symlink()
+                || !active.is_file()
+                || sha256_file(&active)? != change.base_sha256
+            {
+                return Err(EvolutionError::Storage(format!(
+                    "baseline changed or is unsafe: {}",
+                    change.target_path
+                )));
             }
             let relative = Path::new(&change.target_path);
             let target = files_root.join(relative);
-            let parent = target.parent().ok_or_else(|| EvolutionError::Storage("invalid target parent".into()))?;
+            let parent = target
+                .parent()
+                .ok_or_else(|| EvolutionError::Storage("invalid target parent".into()))?;
             fs::create_dir_all(parent)?;
             write_new_file(&target, change.proposed_content.as_bytes())?;
             manifest_entries.push(CandidateManifestEntry {
@@ -773,11 +946,17 @@ impl EvolutionStore {
         };
         write_json_new(&proposal_dir.join("proposal.json"), &run.proposal)?;
         write_json_new(&proposal_dir.join("council-log.json"), &run.exchanges)?;
-        write_json_new(&proposal_dir.join("independent-reviews.json"), &run.independent_reviews)?;
+        write_json_new(
+            &proposal_dir.join("independent-reviews.json"),
+            &run.independent_reviews,
+        )?;
         write_json_new(&candidate_dir.join("manifest.json"), &manifest)?;
         let report = render_evolution_report(run);
         write_new_file(&proposal_dir.join("evolution-report.md"), report.as_bytes())?;
-        write_new_file(&proposal_dir.join("final-rationale.md"), run.final_rationale.as_bytes())?;
+        write_new_file(
+            &proposal_dir.join("final-rationale.md"),
+            run.final_rationale.as_bytes(),
+        )?;
         let event = serde_json::json!({
             "event_type":"proposal_created",
             "proposal_id":run.proposal.proposal_id,
@@ -791,7 +970,12 @@ impl EvolutionStore {
 
     pub fn load_proposal(&self, proposal_id: &str) -> Result<EvolutionProposal, EvolutionError> {
         validate_id(proposal_id)?;
-        Ok(serde_json::from_slice(&fs::read(self.root.join("proposals").join(proposal_id).join("proposal.json"))?)?)
+        Ok(serde_json::from_slice(&fs::read(
+            self.root
+                .join("proposals")
+                .join(proposal_id)
+                .join("proposal.json"),
+        )?)?)
     }
 
     pub fn promote_candidate(
@@ -802,7 +986,9 @@ impl EvolutionStore {
     ) -> Result<ReleaseReceipt, EvolutionError> {
         validate_id(proposal_id)?;
         if !human_approved {
-            return Err(EvolutionError::PromotionBlocked("explicit human approval is required".into()));
+            return Err(EvolutionError::PromotionBlocked(
+                "explicit human approval is required".into(),
+            ));
         }
         if !report.eligible_for_human_approval
             || !report.blockers.is_empty()
@@ -810,21 +996,30 @@ impl EvolutionStore {
             || report.gates.values().any(|passed| !passed)
         {
             return Err(EvolutionError::PromotionBlocked(
-                "paired benchmark gates are incomplete, failed, or contain blockers".into()
+                "paired benchmark gates are incomplete, failed, or contain blockers".into(),
             ));
         }
         let proposal = self.load_proposal(proposal_id)?;
         if proposal.recommendation != EvolutionRecommendation::TestCandidate {
-            return Err(EvolutionError::PromotionBlocked("Evolution Lead did not recommend test_candidate".into()));
+            return Err(EvolutionError::PromotionBlocked(
+                "Evolution Lead did not recommend test_candidate".into(),
+            ));
         }
-        if report.baseline_version != proposal.baseline_version || report.candidate_version != proposal.candidate_version {
-            return Err(EvolutionError::PromotionBlocked("benchmark report does not match this proposal's exact versions".into()));
+        if report.baseline_version != proposal.baseline_version
+            || report.candidate_version != proposal.candidate_version
+        {
+            return Err(EvolutionError::PromotionBlocked(
+                "benchmark report does not match this proposal's exact versions".into(),
+            ));
         }
 
         let candidate_dir = self.root.join("candidates").join(proposal_id);
-        let manifest: CandidateManifest = serde_json::from_slice(&fs::read(candidate_dir.join("manifest.json"))?)?;
+        let manifest: CandidateManifest =
+            serde_json::from_slice(&fs::read(candidate_dir.join("manifest.json"))?)?;
         if manifest.proposal_id != proposal_id || manifest.changes.len() != proposal.changes.len() {
-            return Err(EvolutionError::PromotionBlocked("candidate manifest does not match proposal".into()));
+            return Err(EvolutionError::PromotionBlocked(
+                "candidate manifest does not match proposal".into(),
+            ));
         }
 
         let release_id = format!("REL-{}", Uuid::new_v4());
@@ -843,27 +1038,50 @@ impl EvolutionStore {
 
         for entry in &manifest.changes {
             if !is_eligible_target(&entry.path) {
-                return Err(EvolutionError::PromotionBlocked(format!("protected target {}", entry.path)));
+                return Err(EvolutionError::PromotionBlocked(format!(
+                    "protected target {}",
+                    entry.path
+                )));
             }
             let current = self.workspace.join(&entry.path);
             let candidate = candidate_dir.join("files").join(&entry.path);
             if !current.is_file() || current.symlink_metadata()?.file_type().is_symlink() {
-                return Err(EvolutionError::PromotionBlocked(format!("active target missing or symlinked: {}", entry.path)));
+                return Err(EvolutionError::PromotionBlocked(format!(
+                    "active target missing or symlinked: {}",
+                    entry.path
+                )));
             }
-            let canonical_parent = current.parent().ok_or_else(|| EvolutionError::PromotionBlocked("target has no parent".into()))?.canonicalize()?;
+            let canonical_parent = current
+                .parent()
+                .ok_or_else(|| EvolutionError::PromotionBlocked("target has no parent".into()))?
+                .canonicalize()?;
             if !canonical_parent.starts_with(&self.workspace) {
-                return Err(EvolutionError::PromotionBlocked(format!("active target parent escapes workspace: {}", entry.path)));
+                return Err(EvolutionError::PromotionBlocked(format!(
+                    "active target parent escapes workspace: {}",
+                    entry.path
+                )));
             }
             let canonical_candidate = candidate.canonicalize()?;
-            if !canonical_candidate.starts_with(candidate_dir.canonicalize()?) || candidate.is_symlink() {
-                return Err(EvolutionError::PromotionBlocked(format!("candidate file escapes candidate directory: {}", entry.path)));
+            if !canonical_candidate.starts_with(candidate_dir.canonicalize()?)
+                || candidate.is_symlink()
+            {
+                return Err(EvolutionError::PromotionBlocked(format!(
+                    "candidate file escapes candidate directory: {}",
+                    entry.path
+                )));
             }
             let current_hash = sha256_file(&current)?;
             if current_hash != entry.base_sha256 {
-                return Err(EvolutionError::PromotionBlocked(format!("active target changed since proposal: {}", entry.path)));
+                return Err(EvolutionError::PromotionBlocked(format!(
+                    "active target changed since proposal: {}",
+                    entry.path
+                )));
             }
             if sha256_file(&candidate)? != entry.candidate_sha256 {
-                return Err(EvolutionError::PromotionBlocked(format!("candidate file hash mismatch: {}", entry.path)));
+                return Err(EvolutionError::PromotionBlocked(format!(
+                    "candidate file hash mismatch: {}",
+                    entry.path
+                )));
             }
             let backup = backup_root.join(&entry.path);
             fs::create_dir_all(backup.parent().expect("backup path has parent"))?;
@@ -893,12 +1111,15 @@ impl EvolutionStore {
             }
         }
         write_json_new(&release_dir.join("release-receipt.json"), &receipt)?;
-        append_jsonl(&self.root.join("memory/evolution-events.jsonl"), &serde_json::json!({
-            "event_type":"candidate_promoted",
-            "proposal_id":proposal_id,
-            "release_id":release_id,
-            "promoted_at_unix_ms":receipt.promoted_at_unix_ms
-        }))?;
+        append_jsonl(
+            &self.root.join("memory/evolution-events.jsonl"),
+            &serde_json::json!({
+                "event_type":"candidate_promoted",
+                "proposal_id":proposal_id,
+                "release_id":release_id,
+                "promoted_at_unix_ms":receipt.promoted_at_unix_ms
+            }),
+        )?;
         Ok(receipt)
     }
 
@@ -908,19 +1129,34 @@ impl EvolutionStore {
         let receipt_path = release_dir.join("release-receipt.json");
         let mut receipt: ReleaseReceipt = serde_json::from_slice(&fs::read(&receipt_path)?)?;
         if receipt.rolled_back {
-            return Err(EvolutionError::PromotionBlocked("release has already been rolled back".into()));
+            return Err(EvolutionError::PromotionBlocked(
+                "release has already been rolled back".into(),
+            ));
         }
         for change in &receipt.changes {
             if !is_eligible_target(&change.path) {
-                return Err(EvolutionError::PromotionBlocked("release receipt contains protected path".into()));
+                return Err(EvolutionError::PromotionBlocked(
+                    "release receipt contains protected path".into(),
+                ));
             }
             let destination = self.workspace.join(&change.path);
             if destination.is_symlink() || !destination.is_file() {
-                return Err(EvolutionError::PromotionBlocked(format!("rollback target missing or symlinked: {}", change.path)));
+                return Err(EvolutionError::PromotionBlocked(format!(
+                    "rollback target missing or symlinked: {}",
+                    change.path
+                )));
             }
-            let canonical_parent = destination.parent().ok_or_else(|| EvolutionError::PromotionBlocked("rollback target has no parent".into()))?.canonicalize()?;
+            let canonical_parent = destination
+                .parent()
+                .ok_or_else(|| {
+                    EvolutionError::PromotionBlocked("rollback target has no parent".into())
+                })?
+                .canonicalize()?;
             if !canonical_parent.starts_with(&self.workspace) {
-                return Err(EvolutionError::PromotionBlocked(format!("rollback target parent escapes workspace: {}", change.path)));
+                return Err(EvolutionError::PromotionBlocked(format!(
+                    "rollback target parent escapes workspace: {}",
+                    change.path
+                )));
             }
             if sha256_file(&destination)? != change.promoted_sha256 {
                 return Err(EvolutionError::PromotionBlocked(format!(
@@ -930,7 +1166,10 @@ impl EvolutionStore {
             }
             let backup = release_dir.join(&change.backup_relative_path);
             if sha256_file(&backup)? != change.base_sha256 {
-                return Err(EvolutionError::PromotionBlocked(format!("backup hash mismatch: {}", change.path)));
+                return Err(EvolutionError::PromotionBlocked(format!(
+                    "backup hash mismatch: {}",
+                    change.path
+                )));
             }
         }
         for change in &receipt.changes {
@@ -942,25 +1181,36 @@ impl EvolutionStore {
         let temp = receipt_path.with_extension("json.tmp");
         fs::write(&temp, serde_json::to_vec_pretty(&receipt)?)?;
         fs::rename(temp, &receipt_path)?;
-        append_jsonl(&self.root.join("memory/evolution-events.jsonl"), &serde_json::json!({
-            "event_type":"candidate_rolled_back",
-            "proposal_id":receipt.proposal_id,
-            "release_id":release_id,
-            "rolled_back_at_unix_ms":now_ms()
-        }))?;
+        append_jsonl(
+            &self.root.join("memory/evolution-events.jsonl"),
+            &serde_json::json!({
+                "event_type":"candidate_rolled_back",
+                "proposal_id":receipt.proposal_id,
+                "release_id":release_id,
+                "rolled_back_at_unix_ms":now_ms()
+            }),
+        )?;
         Ok(receipt)
     }
 }
 
 fn validate_id(id: &str) -> Result<(), EvolutionError> {
-    if id.is_empty() || id.len() > 80 || !id.chars().all(|ch| ch.is_ascii_alphanumeric() || ch == '-') {
-        return Err(EvolutionError::Storage("invalid proposal/release ID".into()));
+    if id.is_empty()
+        || id.len() > 80
+        || !id.chars().all(|ch| ch.is_ascii_alphanumeric() || ch == '-')
+    {
+        return Err(EvolutionError::Storage(
+            "invalid proposal/release ID".into(),
+        ));
     }
     Ok(())
 }
 
 fn write_new_file(path: &Path, bytes: &[u8]) -> Result<(), EvolutionError> {
-    let mut file = fs::OpenOptions::new().write(true).create_new(true).open(path)?;
+    let mut file = fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(path)?;
     file.write_all(bytes)?;
     file.sync_all()?;
     Ok(())
@@ -971,10 +1221,15 @@ fn write_json_new<T: Serialize>(path: &Path, value: &T) -> Result<(), EvolutionE
 }
 
 fn append_jsonl(path: &Path, value: &serde_json::Value) -> Result<(), EvolutionError> {
-    let mut file = fs::OpenOptions::new().create(true).append(true).open(path)?;
+    let mut file = fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(path)?;
     serde_json::to_writer(&mut file, value)?;
-    file.write_all(b"
-")?;
+    file.write_all(
+        b"
+",
+    )?;
     file.sync_all()?;
     Ok(())
 }
@@ -1041,24 +1296,37 @@ fn render_evolution_report(run: &EvolutionRun) -> String {
         run.proposal.root_cause_hypothesis,
         run.proposal.expected_benefit,
         run.proposal.falsifiable_hypothesis,
-        run.proposal.risks_and_regressions.join("
-- "),
-        run.proposal.benchmark_plan.join("
-- "),
-        run.proposal.rollback_steps.join("
-- "),
-        run.proposal.unresolved_dissent.join("
-- ")
+        run.proposal.risks_and_regressions.join(
+            "
+- "
+        ),
+        run.proposal.benchmark_plan.join(
+            "
+- "
+        ),
+        run.proposal.rollback_steps.join(
+            "
+- "
+        ),
+        run.proposal.unresolved_dissent.join(
+            "
+- "
+        )
     );
-    text.push_str("
+    text.push_str(
+        "
 ## Proposed file changes
-");
+",
+    );
     for change in &run.proposal.changes {
-        text.push_str(&format!("
+        text.push_str(&format!(
+            "
 ### {}
 
 {}
-", change.target_path, change.reason));
+",
+            change.target_path, change.reason
+        ));
     }
     text
 }
@@ -1122,7 +1390,10 @@ mod tests {
                 "tests",
                 "security_review",
                 "evidence_references",
-            ].into_iter().map(|key| (key.to_owned(), true)).collect(),
+            ]
+            .into_iter()
+            .map(|key| (key.to_owned(), true))
+            .collect(),
             blockers: vec![],
             eligible_for_human_approval: true,
             note: "Approval required".into(),
@@ -1141,7 +1412,12 @@ mod tests {
         store.save_run(&run).unwrap();
         let after = fs::read(agents.join("pt-research-evidence.md")).unwrap();
         assert_eq!(before, after);
-        assert!(store.root().join("candidates/EV-test-001/files/agents/pt-research-evidence.md").is_file());
+        assert!(
+            store
+                .root()
+                .join("candidates/EV-test-001/files/agents/pt-research-evidence.md")
+                .is_file()
+        );
     }
 
     #[test]
@@ -1156,8 +1432,14 @@ mod tests {
         let run = sample_run(temp.path());
         store.save_run(&run).unwrap();
 
-        assert!(store.promote_candidate("EV-test-001", &passing_report(), false).is_err());
-        let receipt = store.promote_candidate("EV-test-001", &passing_report(), true).unwrap();
+        assert!(
+            store
+                .promote_candidate("EV-test-001", &passing_report(), false)
+                .is_err()
+        );
+        let receipt = store
+            .promote_candidate("EV-test-001", &passing_report(), true)
+            .unwrap();
         assert_ne!(fs::read(&target).unwrap(), baseline);
         let rolled = store.rollback(&receipt.release_id).unwrap();
         assert!(rolled.rolled_back);

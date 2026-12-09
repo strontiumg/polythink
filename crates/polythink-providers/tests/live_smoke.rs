@@ -1,5 +1,5 @@
 use polythink_providers::{
-    ChatMessage, CompletionRequest, ProviderClient, ProviderConfig, Protocol,
+    ChatMessage, CompletionRequest, Protocol, ProviderClient, ProviderConfig,
 };
 use std::env;
 
@@ -15,7 +15,8 @@ fn selected_model() -> String {
 fn live_request() -> CompletionRequest {
     CompletionRequest {
         model: selected_model(),
-        system: "You are a provider connectivity smoke test. Follow the user request exactly.".into(),
+        system: "You are a provider connectivity smoke test. Follow the user request exactly."
+            .into(),
         messages: vec![ChatMessage {
             role: "user".into(),
             content: "Reply with exactly POLYTHINK_LIVE_OK".into(),
@@ -42,15 +43,24 @@ async fn openai_live_api_smoke() {
         "base_url": "https://api.openai.com/v1",
         "auth": "env",
         "api_key_env": "OPENAI_API_KEY"
-    })).unwrap();
+    }))
+    .unwrap();
     assert_eq!(config.protocol, Protocol::OpenAiChatCompletions);
     let client = ProviderClient::new(config).unwrap();
     let response = client.complete(live_request()).await.unwrap();
-    assert!(!response.text.trim().is_empty(), "provider returned empty text");
-    assert!(!response.model.trim().is_empty(), "provider did not identify its model");
+    assert!(
+        !response.text.trim().is_empty(),
+        "provider returned empty text"
+    );
+    assert!(
+        !response.model.trim().is_empty(),
+        "provider did not identify its model"
+    );
     eprintln!(
         "OpenAI live smoke test passed; model={}, chars={}, usage={}",
-        response.model, response.text.len(), response.usage
+        response.model,
+        response.text.len(),
+        response.usage
     );
 }
 
@@ -71,14 +81,23 @@ async fn anthropic_live_api_smoke() {
         "auth": "env",
         "api_key_env": "ANTHROPIC_API_KEY",
         "anthropic_version": "2023-06-01"
-    })).unwrap();
+    }))
+    .unwrap();
     assert_eq!(config.protocol, Protocol::AnthropicMessages);
     let client = ProviderClient::new(config).unwrap();
     let response = client.complete(live_request()).await.unwrap();
-    assert!(!response.text.trim().is_empty(), "provider returned empty text");
-    assert!(!response.model.trim().is_empty(), "provider did not identify its model");
+    assert!(
+        !response.text.trim().is_empty(),
+        "provider returned empty text"
+    );
+    assert!(
+        !response.model.trim().is_empty(),
+        "provider did not identify its model"
+    );
     eprintln!(
         "Anthropic live smoke test passed; model={}, chars={}, usage={}",
-        response.model, response.text.len(), response.usage
+        response.model,
+        response.text.len(),
+        response.usage
     );
 }

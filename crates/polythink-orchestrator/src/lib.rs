@@ -115,11 +115,8 @@ where
         async move {
             let started = Instant::now();
             let agent_id = task.agent_id;
-            match tokio::time::timeout(
-                per_agent_timeout,
-                handler(agent_id.clone(), task.input),
-            )
-            .await
+            match tokio::time::timeout(per_agent_timeout, handler(agent_id.clone(), task.input))
+                .await
             {
                 Ok(Ok(output)) => AgentOutcome::Completed {
                     index,
@@ -211,8 +208,14 @@ mod tests {
             Ok::<_, String>(agent_id)
         };
         let tasks = vec![
-            AgentTask { agent_id: "slow".into(), input: () },
-            AgentTask { agent_id: "fast".into(), input: () },
+            AgentTask {
+                agent_id: "slow".into(),
+                input: (),
+            },
+            AgentTask {
+                agent_id: "fast".into(),
+                input: (),
+            },
         ];
 
         let outcomes = execute_bounded(
@@ -231,22 +234,36 @@ mod tests {
     #[tokio::test]
     async fn rejects_empty_and_duplicate_agent_ids() {
         let empty = execute_bounded::<(), (), String, _, _>(
-            vec![AgentTask { agent_id: " ".into(), input: () }],
+            vec![AgentTask {
+                agent_id: " ".into(),
+                input: (),
+            }],
             NonZeroUsize::new(1).unwrap(),
             Duration::from_secs(1),
             |_, _| async { Ok(()) },
-        ).await;
+        )
+        .await;
         assert!(matches!(empty, Err(SchedulerError::EmptyAgentId)));
 
         let duplicate = execute_bounded(
             vec![
-                AgentTask { agent_id: "pt-one".into(), input: () },
-                AgentTask { agent_id: "pt-one".into(), input: () },
+                AgentTask {
+                    agent_id: "pt-one".into(),
+                    input: (),
+                },
+                AgentTask {
+                    agent_id: "pt-one".into(),
+                    input: (),
+                },
             ],
             NonZeroUsize::new(1).unwrap(),
             Duration::from_secs(1),
             |_, _| async { Ok::<_, String>(()) },
-        ).await;
-        assert_eq!(duplicate.unwrap_err(), SchedulerError::DuplicateAgentId("pt-one".into()));
+        )
+        .await;
+        assert_eq!(
+            duplicate.unwrap_err(),
+            SchedulerError::DuplicateAgentId("pt-one".into())
+        );
     }
 }

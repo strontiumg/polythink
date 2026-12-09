@@ -21,22 +21,61 @@ struct AgentCard {
 
 const LEAD_ID: &str = "lead";
 const TASK_AGENTS: [AgentCard; 10] = [
-    AgentCard { id: "pt-systems-architect", content: include_str!("../../../agents/pt-systems-architect.md") },
-    AgentCard { id: "pt-research-evidence", content: include_str!("../../../agents/pt-research-evidence.md") },
-    AgentCard { id: "pt-domain-specialist", content: include_str!("../../../agents/pt-domain-specialist.md") },
-    AgentCard { id: "pt-quantitative-analyst", content: include_str!("../../../agents/pt-quantitative-analyst.md") },
-    AgentCard { id: "pt-user-operator", content: include_str!("../../../agents/pt-user-operator.md") },
-    AgentCard { id: "pt-red-team", content: include_str!("../../../agents/pt-red-team.md") },
-    AgentCard { id: "pt-contrarian", content: include_str!("../../../agents/pt-contrarian.md") },
-    AgentCard { id: "pt-experiment-designer", content: include_str!("../../../agents/pt-experiment-designer.md") },
-    AgentCard { id: "pt-risk-auditor", content: include_str!("../../../agents/pt-risk-auditor.md") },
-    AgentCard { id: "pt-simplicity-optimizer", content: include_str!("../../../agents/pt-simplicity-optimizer.md") },
+    AgentCard {
+        id: "pt-systems-architect",
+        content: include_str!("../../../agents/pt-systems-architect.md"),
+    },
+    AgentCard {
+        id: "pt-research-evidence",
+        content: include_str!("../../../agents/pt-research-evidence.md"),
+    },
+    AgentCard {
+        id: "pt-domain-specialist",
+        content: include_str!("../../../agents/pt-domain-specialist.md"),
+    },
+    AgentCard {
+        id: "pt-quantitative-analyst",
+        content: include_str!("../../../agents/pt-quantitative-analyst.md"),
+    },
+    AgentCard {
+        id: "pt-user-operator",
+        content: include_str!("../../../agents/pt-user-operator.md"),
+    },
+    AgentCard {
+        id: "pt-red-team",
+        content: include_str!("../../../agents/pt-red-team.md"),
+    },
+    AgentCard {
+        id: "pt-contrarian",
+        content: include_str!("../../../agents/pt-contrarian.md"),
+    },
+    AgentCard {
+        id: "pt-experiment-designer",
+        content: include_str!("../../../agents/pt-experiment-designer.md"),
+    },
+    AgentCard {
+        id: "pt-risk-auditor",
+        content: include_str!("../../../agents/pt-risk-auditor.md"),
+    },
+    AgentCard {
+        id: "pt-simplicity-optimizer",
+        content: include_str!("../../../agents/pt-simplicity-optimizer.md"),
+    },
 ];
 
 const JUDGES: [AgentCard; 3] = [
-    AgentCard { id: "pt-judge-logic", content: include_str!("../../../agents/pt-judge-logic.md") },
-    AgentCard { id: "pt-judge-evidence", content: include_str!("../../../agents/pt-judge-evidence.md") },
-    AgentCard { id: "pt-judge-risk", content: include_str!("../../../agents/pt-judge-risk.md") },
+    AgentCard {
+        id: "pt-judge-logic",
+        content: include_str!("../../../agents/pt-judge-logic.md"),
+    },
+    AgentCard {
+        id: "pt-judge-evidence",
+        content: include_str!("../../../agents/pt-judge-evidence.md"),
+    },
+    AgentCard {
+        id: "pt-judge-risk",
+        content: include_str!("../../../agents/pt-judge-risk.md"),
+    },
 ];
 
 const META_EVALUATOR: AgentCard = AgentCard {
@@ -105,9 +144,7 @@ where
     F: FnMut(&Session) -> Result<(), String>,
 {
     if !(1..=2).contains(&rounds) {
-        return Err(WorkflowError::InvalidConfig(
-            "rounds must be 1 or 2".into(),
-        ));
+        return Err(WorkflowError::InvalidConfig("rounds must be 1 or 2".into()));
     }
 
     let task_context = task_context(&session.task);
@@ -150,17 +187,32 @@ This is an independent first-pass assessment. You have not seen the Lead's plan 
     let mut independent_digest = String::new();
     for outcome in independent_results {
         match outcome {
-            AgentOutcome::Completed { agent_id, output, .. } => {
+            AgentOutcome::Completed {
+                agent_id, output, ..
+            } => {
                 session.add_independent_assessment(&agent_id, output.text.clone())?;
-                writeln!(&mut independent_digest, "## {agent_id}
-{}", output.text)
-                    .expect("writing to String cannot fail");
+                writeln!(
+                    &mut independent_digest,
+                    "## {agent_id}
+{}",
+                    output.text
+                )
+                .expect("writing to String cannot fail");
                 checkpoint(session).map_err(WorkflowError::Checkpoint)?;
             }
-            AgentOutcome::Failed { agent_id, error, .. } => {
-                return Err(WorkflowError::AgentFailed { agent_id, detail: error });
+            AgentOutcome::Failed {
+                agent_id, error, ..
+            } => {
+                return Err(WorkflowError::AgentFailed {
+                    agent_id,
+                    detail: error,
+                });
             }
-            AgentOutcome::TimedOut { agent_id, timeout_ms, .. } => {
+            AgentOutcome::TimedOut {
+                agent_id,
+                timeout_ms,
+                ..
+            } => {
                 return Err(WorkflowError::AgentFailed {
                     agent_id,
                     detail: format!("timed out after {timeout_ms} ms"),
@@ -170,7 +222,12 @@ This is an independent first-pass assessment. You have not seen the Lead's plan 
     }
 
     // Phase 3: Lead compares genuinely different approaches and revises the plan.
-    let current_plan = session.current_plan.as_ref().expect("Plan V0 was set").content.clone();
+    let current_plan = session
+        .current_plan
+        .as_ref()
+        .expect("Plan V0 was set")
+        .content
+        .clone();
     let plan_after_alternatives = call_one(
         runtime,
         LEAD_ID,
@@ -195,7 +252,12 @@ Compare 2–4 genuinely distinct approaches against the same success criteria an
     // Phases 4–5: two sequential rounds. Each specialist debates only the same Lead.
     for round in 1..=rounds {
         for agent in TASK_AGENTS.iter() {
-            let current_plan = session.current_plan.as_ref().expect("plan exists").content.clone();
+            let current_plan = session
+                .current_plan
+                .as_ref()
+                .expect("plan exists")
+                .content
+                .clone();
             let prior_own_exchanges = session
                 .exchanges
                 .iter()
@@ -218,14 +280,18 @@ Lead resolution:
                     )
                 })
                 .collect::<Vec<_>>()
-                .join("
+                .join(
+                    "
 
-");
+",
+                );
             let continuity = if prior_own_exchanges.is_empty() {
                 "There is no earlier exchange from you in this session.".to_owned()
             } else {
-                format!("Your previous exchange(s):
-{prior_own_exchanges}")
+                format!(
+                    "Your previous exchange(s):
+{prior_own_exchanges}"
+                )
             };
 
             // Agent challenges the latest Lead-owned plan.
@@ -334,7 +400,12 @@ Resolve the exchange. Decide what to accept, reject, or leave disputed. Produce 
     }
 
     // Phase 6: three fresh blind judges. They receive no debate transcript or peer reports.
-    let candidate_plan = session.current_plan.as_ref().expect("plan exists").content.clone();
+    let candidate_plan = session
+        .current_plan
+        .as_ref()
+        .expect("plan exists")
+        .content
+        .clone();
     let audit_tasks = JUDGES
         .iter()
         .map(|judge| AgentTask {
@@ -358,17 +429,32 @@ You are a fresh blind judge. You have not participated in the debate. Do not req
     let mut audit_digest = String::new();
     for outcome in audit_results {
         match outcome {
-            AgentOutcome::Completed { agent_id, output, .. } => {
+            AgentOutcome::Completed {
+                agent_id, output, ..
+            } => {
                 session.add_blind_audit(&agent_id, output.text.clone())?;
-                writeln!(&mut audit_digest, "## {agent_id}
-{}", output.text)
-                    .expect("writing to String cannot fail");
+                writeln!(
+                    &mut audit_digest,
+                    "## {agent_id}
+{}",
+                    output.text
+                )
+                .expect("writing to String cannot fail");
                 checkpoint(session).map_err(WorkflowError::Checkpoint)?;
             }
-            AgentOutcome::Failed { agent_id, error, .. } => {
-                return Err(WorkflowError::AgentFailed { agent_id, detail: error });
+            AgentOutcome::Failed {
+                agent_id, error, ..
+            } => {
+                return Err(WorkflowError::AgentFailed {
+                    agent_id,
+                    detail: error,
+                });
             }
-            AgentOutcome::TimedOut { agent_id, timeout_ms, .. } => {
+            AgentOutcome::TimedOut {
+                agent_id,
+                timeout_ms,
+                ..
+            } => {
                 return Err(WorkflowError::AgentFailed {
                     agent_id,
                     detail: format!("timed out after {timeout_ms} ms"),
@@ -447,10 +533,13 @@ async fn call_one(
         },
     }];
     let outcomes = runtime.run_batch(tasks).await?;
-    let outcome = outcomes.into_iter().next().ok_or_else(|| WorkflowError::AgentFailed {
-        agent_id: agent_id.to_owned(),
-        detail: "runtime returned no result".into(),
-    })?;
+    let outcome = outcomes
+        .into_iter()
+        .next()
+        .ok_or_else(|| WorkflowError::AgentFailed {
+            agent_id: agent_id.to_owned(),
+            detail: "runtime returned no result".into(),
+        })?;
     match outcome {
         AgentOutcome::Completed { output, .. } => {
             if output.text.trim().is_empty() {
@@ -477,14 +566,18 @@ fn task_context(task: &TaskSpec) -> String {
     let criteria = if task.success_criteria.is_empty() {
         "Not separately specified; derive measurable criteria from the objective.".to_owned()
     } else {
-        task.success_criteria.join("
-- ")
+        task.success_criteria.join(
+            "
+- ",
+        )
     };
     let constraints = if task.constraints.is_empty() {
         "No additional hard constraints supplied.".to_owned()
     } else {
-        task.constraints.join("
-- ")
+        task.constraints.join(
+            "
+- ",
+        )
     };
     format!(
         "OBJECTIVE:
@@ -523,8 +616,12 @@ fn judge_system(judge: &AgentCard) -> String {
 
 fn parse_lead_resolution(input: &str) -> Result<LeadResolution, WorkflowError> {
     let input = input.trim();
-    let start = input.find('{').ok_or(WorkflowError::InvalidLeadResolution)?;
-    let end = input.rfind('}').ok_or(WorkflowError::InvalidLeadResolution)?;
+    let start = input
+        .find('{')
+        .ok_or(WorkflowError::InvalidLeadResolution)?;
+    let end = input
+        .rfind('}')
+        .ok_or(WorkflowError::InvalidLeadResolution)?;
     if end < start {
         return Err(WorkflowError::InvalidLeadResolution);
     }
@@ -535,7 +632,6 @@ fn parse_lead_resolution(input: &str) -> Result<LeadResolution, WorkflowError> {
     }
     Ok(value)
 }
-
 
 #[cfg(test)]
 mod tests {
@@ -562,8 +658,16 @@ mod tests {
 
     #[test]
     fn all_role_cards_are_embedded() {
-        assert!(TASK_AGENTS.iter().all(|agent| agent.content.contains("# Identity")));
-        assert!(JUDGES.iter().all(|agent| agent.content.contains("# Identity")));
+        assert!(
+            TASK_AGENTS
+                .iter()
+                .all(|agent| agent.content.contains("# Identity"))
+        );
+        assert!(
+            JUDGES
+                .iter()
+                .all(|agent| agent.content.contains("# Identity"))
+        );
         assert!(META_EVALUATOR.content.contains("# Identity"));
     }
 }

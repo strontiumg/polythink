@@ -9,11 +9,7 @@ use futures_util::StreamExt;
 use reqwest::{Client, Method, Url, header};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use std::{
-    env,
-    net::IpAddr,
-    time::Duration,
-};
+use std::{env, net::IpAddr, time::Duration};
 use thiserror::Error;
 
 pub const MAX_REQUEST_BYTES: usize = 4 * 1024 * 1024;
@@ -49,8 +45,12 @@ pub struct ProviderConfig {
     pub anthropic_version: String,
 }
 
-fn default_auth() -> AuthMode { AuthMode::Env }
-fn default_anthropic_version() -> String { "2023-06-01".to_owned() }
+fn default_auth() -> AuthMode {
+    AuthMode::Env
+}
+fn default_anthropic_version() -> String {
+    "2023-06-01".to_owned()
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
@@ -72,7 +72,9 @@ pub struct CompletionRequest {
 impl CompletionRequest {
     pub fn validate(&self) -> Result<(), ProviderError> {
         if self.model.trim().is_empty() {
-            return Err(ProviderError::InvalidConfig("model must not be empty".into()));
+            return Err(ProviderError::InvalidConfig(
+                "model must not be empty".into(),
+            ));
         }
         if self.max_tokens == 0 || self.max_tokens > MAX_OUTPUT_TOKENS {
             return Err(ProviderError::InvalidConfig(format!(
@@ -153,24 +155,28 @@ impl ProviderClient {
             .build()
             .map_err(|error| ProviderError::Request(error.to_string()))?;
 
-        Ok(Self { config, client, api_key, base_url })
+        Ok(Self {
+            config,
+            client,
+            api_key,
+            base_url,
+        })
     }
 
-    pub fn protocol(&self) -> Protocol { self.config.protocol }
+    pub fn protocol(&self) -> Protocol {
+        self.config.protocol
+    }
 
-    pub async fn complete(
-        &self,
-        request: CompletionRequest,
-    ) -> Result<Completion, ProviderError> {
+    pub async fn complete(&self, request: CompletionRequest) -> Result<Completion, ProviderError> {
         request.validate()?;
         let (url, payload, headers) = self.build_request(&request)?;
-        let body = serde_json::to_vec(&payload)
-            .map_err(|_| ProviderError::InvalidJson)?;
+        let body = serde_json::to_vec(&payload).map_err(|_| ProviderError::InvalidJson)?;
         if body.len() > MAX_REQUEST_BYTES {
             return Err(ProviderError::RequestTooLarge);
         }
 
-        let response = self.client
+        let response = self
+            .client
             .request(Method::POST, url)
             .headers(headers)
             .header(header::CONTENT_TYPE, "application/json")
@@ -199,15 +205,21 @@ impl ProviderClient {
 
         let raw = String::from_utf8_lossy(&response_body).to_string();
         if !status.is_success() {
-            let detail = redact(&raw.chars().take(2_000).collect::<String>(), self.api_key.as_deref());
+            let detail = redact(
+                &raw.chars().take(2_000).collect::<String>(),
+                self.api_key.as_deref(),
+            );
             if status.is_redirection() {
                 return Err(ProviderError::RedirectBlocked);
             }
-            return Err(ProviderError::Http { status: status.as_u16(), detail });
+            return Err(ProviderError::Http {
+                status: status.as_u16(),
+                detail,
+            });
         }
 
-        let value: Value = serde_json::from_slice(&response_body)
-            .map_err(|_| ProviderError::InvalidJson)?;
+        let value: Value =
+            serde_json::from_slice(&response_body).map_err(|_| ProviderError::InvalidJson)?;
         parse_completion(self.config.protocol, value, &request.model)
     }
 
@@ -219,8 +231,9 @@ impl ProviderClient {
         let url = match self.config.protocol {
             Protocol::OpenAiChatCompletions => {
                 if let Some(key) = &self.api_key {
-                    let value = format!("Bearer {key}").parse()
-                        .map_err(|_| ProviderError::InvalidConfig("invalid bearer credential header".into()))?;
+                    let value = format!("Bearer {key}").parse().map_err(|_| {
+                        ProviderError::InvalidConfig("invalid bearer credential header".into())
+                    })?;
                     headers.insert(header::AUTHORIZATION, value);
                 }
                 append_endpoint(&self.base_url, "/chat/completions")?
@@ -229,11 +242,13 @@ impl ProviderClient {
                 let key = self.api_key.as_ref().ok_or_else(|| {
                     ProviderError::InvalidConfig("Anthropic Messages requires an API key".into())
                 })?;
-                let value = key.parse()
+                let value = key
+                    .parse()
                     .map_err(|_| ProviderError::InvalidConfig("invalid API key header".into()))?;
                 headers.insert("x-api-key", value);
-                let version = self.config.anthropic_version.parse()
-                    .map_err(|_| ProviderError::InvalidConfig("invalid anthropic-version header".into()))?;
+                let version = self.config.anthropic_version.parse().map_err(|_| {
+                    ProviderError::InvalidConfig("invalid anthropic-version header".into())
+                })?;
                 headers.insert("anthropic-version", version);
                 append_anthropic_endpoint(&self.base_url)?
             }
@@ -242,9 +257,12 @@ impl ProviderClient {
         let payload = match self.config.protocol {
             Protocol::OpenAiChatCompletions => {
                 let mut messages = vec![json!({"role":"system","content":request.system})];
-                messages.extend(request.messages.iter().map(|message| {
-                    json!({"role":message.role,"content":message.content})
-                }));
+                messages.extend(
+                    request
+                        .messages
+                        .iter()
+                        .map(|message| json!({"role":message.role,"content":message.content})),
+                );
                 json!({
                     "model": request.model,
                     "messages": messages,
@@ -277,12 +295,21 @@ fn resolve_api_key(config: &ProviderConfig) -> Result<Option<String>, ProviderEr
             Ok(None)
         }
         AuthMode::Env => {
-            let name = config.api_key_env.as_deref()
+            let name = config
+                .api_key_env
+                .as_deref()
                 .ok_or_else(|| ProviderError::InvalidConfig("api_key_env is required".into()))?;
-            if name.trim().is_empty() || !name.chars().all(|ch| ch.is_ascii_alphanumeric() || ch == '_') {
-                return Err(ProviderError::InvalidConfig("api_key_env must be an environment-variable name".into()));
+            if name.trim().is_empty()
+                || !name
+                    .chars()
+                    .all(|ch| ch.is_ascii_alphanumeric() || ch == '_')
+            {
+                return Err(ProviderError::InvalidConfig(
+                    "api_key_env must be an environment-variable name".into(),
+                ));
             }
-            let value = env::var(name).map_err(|_| ProviderError::MissingApiKey(name.to_owned()))?;
+            let value =
+                env::var(name).map_err(|_| ProviderError::MissingApiKey(name.to_owned()))?;
             if value.trim().is_empty() {
                 return Err(ProviderError::MissingApiKey(name.to_owned()));
             }
@@ -292,8 +319,9 @@ fn resolve_api_key(config: &ProviderConfig) -> Result<Option<String>, ProviderEr
 }
 
 fn validate_endpoint(base_url: &str, auth: AuthMode) -> Result<Url, ProviderError> {
-    let url = Url::parse(base_url)
-        .map_err(|_| ProviderError::InvalidConfig("base_url must be an absolute HTTP(S) URL".into()))?;
+    let url = Url::parse(base_url).map_err(|_| {
+        ProviderError::InvalidConfig("base_url must be an absolute HTTP(S) URL".into())
+    })?;
     if !matches!(url.scheme(), "https" | "http")
         || url.host_str().is_none()
         || !url.username().is_empty()
@@ -306,7 +334,13 @@ fn validate_endpoint(base_url: &str, auth: AuthMode) -> Result<Url, ProviderErro
         ));
     }
 
-    let host = url.host_str().unwrap_or_default().trim_start_matches('[').trim_end_matches(']').trim_end_matches('.').to_ascii_lowercase();
+    let host = url
+        .host_str()
+        .unwrap_or_default()
+        .trim_start_matches('[')
+        .trim_end_matches(']')
+        .trim_end_matches('.')
+        .to_ascii_lowercase();
     let local = host == "localhost" || host == "127.0.0.1" || host == "::1";
     let metadata_hosts = [
         "169.254.169.254",
@@ -315,10 +349,14 @@ fn validate_endpoint(base_url: &str, auth: AuthMode) -> Result<Url, ProviderErro
         "metadata.google.internal",
         "metadata.azure.internal",
     ];
-    let is_metadata_ip = host.parse::<IpAddr>().ok()
+    let is_metadata_ip = host
+        .parse::<IpAddr>()
+        .ok()
         .is_some_and(|ip| ip.to_string() == "169.254.169.254" || ip.to_string() == "169.254.170.2");
     if metadata_hosts.contains(&host.as_str()) || is_metadata_ip {
-        return Err(ProviderError::InvalidConfig("cloud metadata endpoints are not valid providers".into()));
+        return Err(ProviderError::InvalidConfig(
+            "cloud metadata endpoints are not valid providers".into(),
+        ));
     }
     if url.scheme() == "http" && !(local && auth == AuthMode::None) {
         return Err(ProviderError::InvalidConfig(
@@ -326,7 +364,9 @@ fn validate_endpoint(base_url: &str, auth: AuthMode) -> Result<Url, ProviderErro
         ));
     }
     if url.port().is_some_and(|port| port == 0) {
-        return Err(ProviderError::InvalidConfig("base_url port is invalid".into()));
+        return Err(ProviderError::InvalidConfig(
+            "base_url port is invalid".into(),
+        ));
     }
     Ok(url)
 }
@@ -338,7 +378,8 @@ fn append_endpoint(base: &Url, suffix: &str) -> Result<Url, ProviderError> {
     } else {
         format!("{raw}{suffix}")
     };
-    Url::parse(&endpoint).map_err(|_| ProviderError::InvalidConfig("provider endpoint is malformed".into()))
+    Url::parse(&endpoint)
+        .map_err(|_| ProviderError::InvalidConfig("provider endpoint is malformed".into()))
 }
 
 fn append_anthropic_endpoint(base: &Url) -> Result<Url, ProviderError> {
@@ -350,7 +391,8 @@ fn append_anthropic_endpoint(base: &Url) -> Result<Url, ProviderError> {
     } else {
         format!("{raw}/v1/messages")
     };
-    Url::parse(&endpoint).map_err(|_| ProviderError::InvalidConfig("Anthropic endpoint is malformed".into()))
+    Url::parse(&endpoint)
+        .map_err(|_| ProviderError::InvalidConfig("Anthropic endpoint is malformed".into()))
 }
 
 fn parse_completion(
@@ -365,20 +407,29 @@ fn parse_completion(
                 .ok_or(ProviderError::InvalidResponse)?;
             Ok(Completion {
                 text: content.to_owned(),
-                model: value["model"].as_str().unwrap_or(requested_model).to_owned(),
+                model: value["model"]
+                    .as_str()
+                    .unwrap_or(requested_model)
+                    .to_owned(),
                 usage: value.get("usage").cloned().unwrap_or(Value::Null),
             })
         }
         Protocol::AnthropicMessages => {
-            let content = value["content"].as_array().ok_or(ProviderError::InvalidResponse)?;
-            let text = content.iter()
+            let content = value["content"]
+                .as_array()
+                .ok_or(ProviderError::InvalidResponse)?;
+            let text = content
+                .iter()
                 .filter(|part| part["type"].as_str() == Some("text"))
                 .filter_map(|part| part["text"].as_str())
                 .collect::<Vec<_>>()
                 .join("\n");
             Ok(Completion {
                 text,
-                model: value["model"].as_str().unwrap_or(requested_model).to_owned(),
+                model: value["model"]
+                    .as_str()
+                    .unwrap_or(requested_model)
+                    .to_owned(),
                 usage: value.get("usage").cloned().unwrap_or(Value::Null),
             })
         }
@@ -407,12 +458,17 @@ mod tests {
 
     #[test]
     fn rejects_credentials_query_fragments_and_metadata_hosts() {
-        let credential_url = format!("{}{}{}{}{}", "https://", "user", ":", "pass", "@example.com/v1");
+        let credential_url = format!(
+            "{}{}{}{}{}",
+            "https://", "user", ":", "pass", "@example.com/v1"
+        );
         assert!(validate_endpoint(&credential_url, AuthMode::Env).is_err());
         assert!(validate_endpoint("https://api.example.com/v1?token=abc", AuthMode::Env).is_err());
         assert!(validate_endpoint("https://api.example.com/v1#fragment", AuthMode::Env).is_err());
         assert!(validate_endpoint("http://169.254.169.254/latest", AuthMode::None).is_err());
-        assert!(validate_endpoint("http://metadata.google.internal/latest", AuthMode::None).is_err());
+        assert!(
+            validate_endpoint("http://metadata.google.internal/latest", AuthMode::None).is_err()
+        );
     }
 
     #[test]
@@ -433,7 +489,7 @@ mod tests {
     #[test]
     fn rejects_inline_secret_fields_in_provider_config() {
         let result = serde_json::from_str::<ProviderConfig>(
-            r#"{"protocol":"openai_chat_completions","base_url":"https://api.example.com/v1","auth":"env","api_key_env":"OPENAI_API_KEY","api_key":"leaked"}"#
+            r#"{"protocol":"openai_chat_completions","base_url":"https://api.example.com/v1","auth":"env","api_key_env":"OPENAI_API_KEY","api_key":"leaked"}"#,
         );
         assert!(result.is_err());
     }
@@ -443,7 +499,10 @@ mod tests {
         let request = CompletionRequest {
             model: "model-a".into(),
             system: "system".into(),
-            messages: vec![ChatMessage { role: "user".into(), content: "hi".into() }],
+            messages: vec![ChatMessage {
+                role: "user".into(),
+                content: "hi".into(),
+            }],
             max_tokens: 100,
             temperature: 0.2,
             timeout_seconds: 30,

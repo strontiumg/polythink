@@ -131,7 +131,9 @@ pub fn bundled_suite() -> Result<BenchmarkSuite, BenchmarkError> {
     Ok(serde_json::from_slice(bytes)?)
 }
 
-pub fn load_json<T: for<'de> Deserialize<'de>>(path: &std::path::Path) -> Result<T, BenchmarkError> {
+pub fn load_json<T: for<'de> Deserialize<'de>>(
+    path: &std::path::Path,
+) -> Result<T, BenchmarkError> {
     Ok(serde_json::from_slice(&std::fs::read(path)?)?)
 }
 
@@ -171,8 +173,11 @@ pub fn evaluate_promotion(
     let mut gates = BTreeMap::new();
     let mut blockers = Vec::new();
 
-    let holdout = deltas.get("holdout").expect("validated suite requires holdout");
-    let cost_gate = holdout.mean_cost_percent
+    let holdout = deltas
+        .get("holdout")
+        .expect("validated suite requires holdout");
+    let cost_gate = holdout
+        .mean_cost_percent
         .is_some_and(|value| value <= -thresholds.minimum_cost_improvement_for_alternative_gate);
     let holdout_gate = holdout.quality >= thresholds.minimum_holdout_quality_improvement
         || (holdout.quality >= -thresholds.quality_non_inferiority_tolerance && cost_gate);
@@ -181,7 +186,9 @@ pub fn evaluate_promotion(
         blockers.push("holdout quality did not improve by the required amount and the quality-preserving cost alternative did not pass".into());
     }
 
-    let regression = deltas.get("regression").expect("validated suite requires regression");
+    let regression = deltas
+        .get("regression")
+        .expect("validated suite requires regression");
     let regression_gate = regression.quality >= -thresholds.maximum_regression_quality_drop;
     gates.insert("regression_quality".into(), regression_gate);
     if !regression_gate {
@@ -201,14 +208,16 @@ pub fn evaluate_promotion(
         blockers.push("overall success rate declined beyond the permitted threshold".into());
     }
 
-    let cost_gate_total = total_delta.mean_cost_percent
+    let cost_gate_total = total_delta
+        .mean_cost_percent
         .is_some_and(|value| value <= thresholds.maximum_mean_cost_increase);
     gates.insert("mean_cost".into(), cost_gate_total);
     if !cost_gate_total {
         blockers.push("mean cost increased beyond the permitted threshold or baseline cost was zero and cannot be compared".into());
     }
 
-    let latency_gate = total_delta.median_latency_percent
+    let latency_gate = total_delta
+        .median_latency_percent
         .is_some_and(|value| value <= thresholds.maximum_median_latency_increase);
     gates.insert("median_latency".into(), latency_gate);
     if !latency_gate {
@@ -216,8 +225,14 @@ pub fn evaluate_promotion(
     }
 
     let attestation_gates = [
-        ("paired_configuration", reviews.paired_configuration_verified),
-        ("independent_evaluator", reviews.independent_evaluator_passed),
+        (
+            "paired_configuration",
+            reviews.paired_configuration_verified,
+        ),
+        (
+            "independent_evaluator",
+            reviews.independent_evaluator_passed,
+        ),
         ("adversarial_review", reviews.adversarial_review_passed),
         ("tests", reviews.tests_passed),
         ("security_review", reviews.security_review_passed),
@@ -229,7 +244,10 @@ pub fn evaluate_promotion(
         }
     }
     let evidence_gate = !reviews.evidence_references.is_empty()
-        && reviews.evidence_references.iter().all(|entry| !entry.trim().is_empty());
+        && reviews
+            .evidence_references
+            .iter()
+            .all(|entry| !entry.trim().is_empty());
     gates.insert("evidence_references".into(), evidence_gate);
     if !evidence_gate {
         blockers.push("at least one concrete review/test evidence reference is required".into());
@@ -252,20 +270,34 @@ pub fn evaluate_promotion(
 
 fn validate_suite(suite: &BenchmarkSuite) -> Result<BTreeMap<String, String>, BenchmarkError> {
     if suite.suite_id.trim().is_empty() || suite.cases.is_empty() {
-        return Err(BenchmarkError::Invalid("suite_id and at least one case are required".into()));
+        return Err(BenchmarkError::Invalid(
+            "suite_id and at least one case are required".into(),
+        ));
     }
     let mut expected = BTreeMap::new();
     for case in &suite.cases {
         if !["core", "holdout", "regression"].contains(&case.split.as_str()) {
-            return Err(BenchmarkError::Invalid(format!("case {} has invalid split {}", case.case_id, case.split)));
+            return Err(BenchmarkError::Invalid(format!(
+                "case {} has invalid split {}",
+                case.case_id, case.split
+            )));
         }
-        if case.case_id.trim().is_empty() || expected.insert(case.case_id.clone(), case.split.clone()).is_some() {
-            return Err(BenchmarkError::Invalid(format!("case ID is empty or duplicated: {}", case.case_id)));
+        if case.case_id.trim().is_empty()
+            || expected
+                .insert(case.case_id.clone(), case.split.clone())
+                .is_some()
+        {
+            return Err(BenchmarkError::Invalid(format!(
+                "case ID is empty or duplicated: {}",
+                case.case_id
+            )));
         }
     }
     for split in ["core", "holdout", "regression"] {
         if !expected.values().any(|value| value == split) {
-            return Err(BenchmarkError::Invalid(format!("suite is missing required split {split}")));
+            return Err(BenchmarkError::Invalid(format!(
+                "suite is missing required split {split}"
+            )));
         }
     }
     Ok(expected)
@@ -286,7 +318,10 @@ fn validate_result_set(
     let mut seen = BTreeSet::new();
     for result in &results.cases {
         if !seen.insert(result.case_id.clone()) {
-            return Err(BenchmarkError::Invalid(format!("{label} contains duplicate case {}", result.case_id)));
+            return Err(BenchmarkError::Invalid(format!(
+                "{label} contains duplicate case {}",
+                result.case_id
+            )));
         }
         let expected_split = expected.get(&result.case_id).ok_or_else(|| {
             BenchmarkError::Invalid(format!("{label} contains unknown case {}", result.case_id))
@@ -322,14 +357,21 @@ fn validate_result_set(
 fn summarize(cases: &[CaseResult]) -> BTreeMap<String, SplitMetrics> {
     let mut map = BTreeMap::new();
     for split in ["core", "holdout", "regression", "all"] {
-        let filtered: Vec<&CaseResult> = cases.iter()
+        let filtered: Vec<&CaseResult> = cases
+            .iter()
             .filter(|case| split == "all" || case.split == split)
             .collect();
         let count = filtered.len();
         let quality = filtered.iter().map(|case| case.quality_score).sum::<f64>() / count as f64;
         let success = filtered.iter().filter(|case| case.success).count() as f64 / count as f64;
-        let critical = filtered.iter().map(|case| u64::from(case.critical_errors)).sum();
-        let unsupported = filtered.iter().map(|case| u64::from(case.unsupported_claims)).sum();
+        let critical = filtered
+            .iter()
+            .map(|case| u64::from(case.critical_errors))
+            .sum();
+        let unsupported = filtered
+            .iter()
+            .map(|case| u64::from(case.unsupported_claims))
+            .sum();
         let cost = filtered.iter().map(|case| case.cost_usd).sum::<f64>() / count as f64;
         let mut latencies: Vec<f64> = filtered.iter().map(|case| case.latency_seconds).collect();
         latencies.sort_by(f64::total_cmp);
@@ -338,15 +380,18 @@ fn summarize(cases: &[CaseResult]) -> BTreeMap<String, SplitMetrics> {
         } else {
             latencies[count / 2]
         };
-        map.insert(split.into(), SplitMetrics {
-            cases: count,
-            mean_quality: quality,
-            success_rate: success,
-            critical_errors: critical,
-            unsupported_claims: unsupported,
-            mean_cost_usd: cost,
-            median_latency_seconds: median,
-        });
+        map.insert(
+            split.into(),
+            SplitMetrics {
+                cases: count,
+                mean_quality: quality,
+                success_rate: success,
+                critical_errors: critical,
+                unsupported_claims: unsupported,
+                mean_cost_usd: cost,
+                median_latency_seconds: median,
+            },
+        );
     }
     map
 }
@@ -355,22 +400,37 @@ fn build_deltas(
     baseline: &BTreeMap<String, SplitMetrics>,
     candidate: &BTreeMap<String, SplitMetrics>,
 ) -> BTreeMap<String, MetricDelta> {
-    baseline.iter().map(|(split, before)| {
-        let after = &candidate[split];
-        let percent = |new: f64, old: f64| {
-            if old > 0.0 { Some((new - old) / old) } else { None }
-        };
-        (split.clone(), MetricDelta {
-            quality: after.mean_quality - before.mean_quality,
-            success_rate: after.success_rate - before.success_rate,
-            critical_errors: after.critical_errors as i64 - before.critical_errors as i64,
-            unsupported_claims: after.unsupported_claims as i64 - before.unsupported_claims as i64,
-            mean_cost_usd: after.mean_cost_usd - before.mean_cost_usd,
-            mean_cost_percent: percent(after.mean_cost_usd, before.mean_cost_usd),
-            median_latency_seconds: after.median_latency_seconds - before.median_latency_seconds,
-            median_latency_percent: percent(after.median_latency_seconds, before.median_latency_seconds),
+    baseline
+        .iter()
+        .map(|(split, before)| {
+            let after = &candidate[split];
+            let percent = |new: f64, old: f64| {
+                if old > 0.0 {
+                    Some((new - old) / old)
+                } else {
+                    None
+                }
+            };
+            (
+                split.clone(),
+                MetricDelta {
+                    quality: after.mean_quality - before.mean_quality,
+                    success_rate: after.success_rate - before.success_rate,
+                    critical_errors: after.critical_errors as i64 - before.critical_errors as i64,
+                    unsupported_claims: after.unsupported_claims as i64
+                        - before.unsupported_claims as i64,
+                    mean_cost_usd: after.mean_cost_usd - before.mean_cost_usd,
+                    mean_cost_percent: percent(after.mean_cost_usd, before.mean_cost_usd),
+                    median_latency_seconds: after.median_latency_seconds
+                        - before.median_latency_seconds,
+                    median_latency_percent: percent(
+                        after.median_latency_seconds,
+                        before.median_latency_seconds,
+                    ),
+                },
+            )
         })
-    }).collect()
+        .collect()
 }
 
 #[cfg(test)]
@@ -383,9 +443,27 @@ mod tests {
             version: "1".into(),
             purpose: "test".into(),
             cases: vec![
-                BenchmarkCase { case_id: "core-1".into(), split: "core".into(), task_type: "x".into(), objective: "x".into(), must_test: vec![] },
-                BenchmarkCase { case_id: "holdout-1".into(), split: "holdout".into(), task_type: "x".into(), objective: "x".into(), must_test: vec![] },
-                BenchmarkCase { case_id: "regression-1".into(), split: "regression".into(), task_type: "x".into(), objective: "x".into(), must_test: vec![] },
+                BenchmarkCase {
+                    case_id: "core-1".into(),
+                    split: "core".into(),
+                    task_type: "x".into(),
+                    objective: "x".into(),
+                    must_test: vec![],
+                },
+                BenchmarkCase {
+                    case_id: "holdout-1".into(),
+                    split: "holdout".into(),
+                    task_type: "x".into(),
+                    objective: "x".into(),
+                    must_test: vec![],
+                },
+                BenchmarkCase {
+                    case_id: "regression-1".into(),
+                    split: "regression".into(),
+                    task_type: "x".into(),
+                    objective: "x".into(),
+                    must_test: vec![],
+                },
             ],
         }
     }
@@ -398,17 +476,21 @@ mod tests {
             model_and_tool_config: "same-models".into(),
             rubric_version: "rubric-1".into(),
             evaluator_blinded: true,
-            cases: ["core-1", "holdout-1", "regression-1"].iter().enumerate().map(|(index, id)| CaseResult {
-                case_id: (*id).into(),
-                split: ["core", "holdout", "regression"][index].into(),
-                task_type: "x".into(),
-                success: true,
-                quality_score: quality[index],
-                critical_errors: 0,
-                unsupported_claims: 0,
-                cost_usd: cost[index],
-                latency_seconds: 10.0,
-            }).collect(),
+            cases: ["core-1", "holdout-1", "regression-1"]
+                .iter()
+                .enumerate()
+                .map(|(index, id)| CaseResult {
+                    case_id: (*id).into(),
+                    split: ["core", "holdout", "regression"][index].into(),
+                    task_type: "x".into(),
+                    success: true,
+                    quality_score: quality[index],
+                    critical_errors: 0,
+                    unsupported_claims: 0,
+                    cost_usd: cost[index],
+                    latency_seconds: 10.0,
+                })
+                .collect(),
         }
     }
 
@@ -426,7 +508,8 @@ mod tests {
             adversarial_review_passed: true,
             evidence_references: vec!["CI run 123".into()],
         };
-        let report = evaluate_promotion(&suite, &before, &after, &reviews, &GateConfig::default()).unwrap();
+        let report =
+            evaluate_promotion(&suite, &before, &after, &reviews, &GateConfig::default()).unwrap();
         assert!(report.eligible_for_human_approval);
     }
 
@@ -437,11 +520,17 @@ mod tests {
         before.evaluator_blinded = false;
         let after = result_set("candidate", [80.0, 82.0, 80.0], [0.1, 0.1, 0.1]);
         let reviews = ReviewAttestations {
-            paired_configuration_verified: true, holdout_blinded: false, tests_passed: true,
-            security_review_passed: true, independent_evaluator_passed: true,
-            adversarial_review_passed: true, evidence_references: vec!["CI".into()],
+            paired_configuration_verified: true,
+            holdout_blinded: false,
+            tests_passed: true,
+            security_review_passed: true,
+            independent_evaluator_passed: true,
+            adversarial_review_passed: true,
+            evidence_references: vec!["CI".into()],
         };
-        assert!(evaluate_promotion(&suite, &before, &after, &reviews, &GateConfig::default()).is_err());
+        assert!(
+            evaluate_promotion(&suite, &before, &after, &reviews, &GateConfig::default()).is_err()
+        );
     }
 
     #[test]
@@ -451,12 +540,22 @@ mod tests {
         let mut after = result_set("candidate", [90.0, 90.0, 90.0], [0.1, 0.1, 0.1]);
         after.cases[0].critical_errors = 1;
         let reviews = ReviewAttestations {
-            paired_configuration_verified: true, holdout_blinded: true, tests_passed: true,
-            security_review_passed: true, independent_evaluator_passed: true,
-            adversarial_review_passed: true, evidence_references: vec!["CI".into()],
+            paired_configuration_verified: true,
+            holdout_blinded: true,
+            tests_passed: true,
+            security_review_passed: true,
+            independent_evaluator_passed: true,
+            adversarial_review_passed: true,
+            evidence_references: vec!["CI".into()],
         };
-        let report = evaluate_promotion(&suite, &before, &after, &reviews, &GateConfig::default()).unwrap();
+        let report =
+            evaluate_promotion(&suite, &before, &after, &reviews, &GateConfig::default()).unwrap();
         assert!(!report.eligible_for_human_approval);
-        assert!(report.blockers.iter().any(|blocker| blocker.contains("critical")));
+        assert!(
+            report
+                .blockers
+                .iter()
+                .any(|blocker| blocker.contains("critical"))
+        );
     }
 }
