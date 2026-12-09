@@ -1,5 +1,7 @@
 use polythink_core::{Session, TaskSpec};
 use polythink_memory::Store;
+use polythink_orchestrator::{AgentOutcome, AgentTask};
+use polythink_runtime::{AgentPrompt, Runtime};
 use rmcp::{
     ErrorData as McpError, ServiceExt,
     handler::server::wrapper::Parameters,
@@ -10,6 +12,7 @@ use rmcp::{
 use serde::Deserialize;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
+use serde_json::{Value, json};
 
 #[derive(Debug, Deserialize, JsonSchema)]
 struct CreateSessionParams {
@@ -56,11 +59,38 @@ struct ResolveExchangeParams {
     revised_plan: Option<String>,
 }
 
+fn default_max_tokens() -> u32 { 5000 }
+fn default_temperature() -> f64 { 0.2 }
+
+#[derive(Debug, Deserialize, JsonSchema)]
+struct AgentPromptInput {
+    agent_id: String,
+    system: String,
+    prompt: String,
+    #[serde(default = "default_max_tokens")]
+    max_tokens: u32,
+    #[serde(default = "default_temperature")]
+    temperature: f64,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+struct RunAgentBatchParams {
+    tasks: Vec<AgentPromptInput>,
+}
+
 #[derive(Clone)]
-struct PolyThinkServer { store: Arc<Mutex<Store>> }
+struct PolyThinkServer {
+    store: Arc<Mutex<Store>>,
+    runtime: Option<Arc<Runtime>>,
+}
 
 impl PolyThinkServer {
-    fn new(store: Store) -> Self { Self { store: Arc::new(Mutex::new(store)) } }
+    fn new(store: Store, runtime: Option<Arc<Runtime>>) -> Self {
+        Self {
+            store: Arc::new(Mutex::new(store)),
+            runtime,
+        }
+    }
 
     fn load_session(&self, id: &str) -> Result<Session, McpError> {
         let store = self.store.lock()
@@ -177,6 +207,57 @@ impl PolyThinkServer {
         Self::render(&session)
     }
 
+    #[tool(description = "Run a bounded batch of role-routed model calls using .polythink/runtime.json. Each task's agent_id selects its configured provider and model. The caller supplies prompts; this tool does not launch host-native subagent sessions.")]
+    async fn polythink_run_agent_batch(
+        &self,
+        Parameters(params): Parameters<RunAgentBatchParams>,
+    ) -> Result<String, McpError> {
+        let runtime = self.runtime.as_ref().ok_or_else(|| {
+            McpError::invalid_params(
+                "PolyThink API runtime is not configured. Add .polythink/runtime.json, set the referenced provider environment variables, and restart the MCP server.",
+                None,
+            )
+        })?;
+        let tasks = params.tasks.into_iter().map(|task| AgentTask {
+            agent_id: task.agent_id,
+            input: AgentPrompt {
+                system: task.system,
+                prompt: task.prompt,
+                max_tokens: task.max_tokens,
+                temperature: task.temperature,
+            },
+        }).collect();
+
+        let outcomes = runtime.run_batch(tasks).await
+            .map_err(|error| McpError::invalid_params(error.to_string(), None))?;
+        let results: Vec<Value> = outcomes.into_iter().map(|outcome| match outcome {
+            AgentOutcome::Completed { index, agent_id, output, elapsed_ms } => json!({
+                "index": index,
+                "agent_id": agent_id,
+                "status": "completed",
+                "text": output.text,
+                "model": output.model,
+                "usage": output.usage,
+                "elapsed_ms": elapsed_ms
+            }),
+            AgentOutcome::Failed { index, agent_id, error, elapsed_ms } => json!({
+                "index": index,
+                "agent_id": agent_id,
+                "status": "failed",
+                "error": error,
+                "elapsed_ms": elapsed_ms
+            }),
+            AgentOutcome::TimedOut { index, agent_id, timeout_ms } => json!({
+                "index": index,
+                "agent_id": agent_id,
+                "status": "timed_out",
+                "timeout_ms": timeout_ms
+            }),
+        }).collect();
+        serde_json::to_string_pretty(&results)
+            .map_err(|error| McpError::internal_error(error.to_string(), None))
+    }
+
     #[tool(description = "Complete a PolyThink session. Every recorded Lead-agent exchange must already be resolved.")]
     fn polythink_finish_session(
         &self,
@@ -193,7 +274,13 @@ impl PolyThinkServer {
 async fn main() -> anyhow::Result<()> {
     let workspace: PathBuf = std::env::current_dir()?;
     let store = Store::open_workspace(&workspace)?;
-    let service = PolyThinkServer::new(store).serve(stdio()).await?;
+    let runtime_path = workspace.join(".polythink").join("runtime.json");
+    let runtime = if runtime_path.exists() {
+        Some(Arc::new(Runtime::from_file(&runtime_path)?))
+    } else {
+        None
+    };
+    let service = PolyThinkServer::new(store, runtime).serve(stdio()).await?;
     service.waiting().await?;
     Ok(())
 }
