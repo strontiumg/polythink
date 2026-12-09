@@ -1,0 +1,50 @@
+name: PolyThink live provider smoke test
+
+on:
+  workflow_dispatch:
+    inputs:
+      provider:
+        description: Provider to test (one minimal paid API request)
+        required: true
+        type: choice
+        options:
+          - openai
+          - anthropic
+      model_id:
+        description: Exact model ID enabled for this API key
+        required: true
+        type: string
+      confirm_paid_call:
+        description: Type YES to authorize one external provider request
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    name: Live provider smoke test
+    runs-on: ubuntu-latest
+    environment: live-provider-tests
+    timeout-minutes: 5
+    steps:
+      - name: Require explicit paid-call confirmation
+        shell: bash
+        env:
+          CONFIRMATION: ${{ inputs.confirm_paid_call }}
+        run: |
+          test "$CONFIRMATION" = "YES" || {
+            echo "Refusing to call a paid provider without confirm_paid_call=YES."
+            exit 1
+          }
+      - uses: actions/checkout@v6
+      - uses: actions-rust-lang/setup-rust-toolchain@v2
+      - name: Run one live provider request
+        env:
+          POLYTHINK_LIVE_PROVIDER: ${{ inputs.provider }}
+          POLYTHINK_LIVE_MODEL: ${{ inputs.model_id }}
+          POLYTHINK_LIVE_TEST_ACK: YES
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: cargo test -p polythink-providers --test live_smoke -- --ignored --nocapture

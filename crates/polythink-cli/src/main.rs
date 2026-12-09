@@ -8,7 +8,6 @@ use polythink_core::{Session, TaskSpec};
 use polythink_evolution::EvolutionStore;
 use polythink_hosts::{HOSTS, host_definition, install_mcp_bridge};
 use polythink_memory::Store;
-use serde_json::Value;
 use std::{fs, path::PathBuf};
 
 #[derive(Debug, Parser)]
@@ -155,7 +154,7 @@ fn main() -> Result<()> {
                 &reviews,
                 &Default::default(),
             )?;
-            if let Some(parent) = output.parent() {
+            if let Some(parent) = output.parent().filter(|path| !path.as_os_str().is_empty()) {
                 fs::create_dir_all(parent)?;
             }
             fs::write(&output, serde_json::to_vec_pretty(&report)?)?;
