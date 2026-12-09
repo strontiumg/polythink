@@ -7,6 +7,8 @@ members = [
     "crates/polythink-orchestrator",
     "crates/polythink-runtime",
     "crates/polythink-workflow",
+    "crates/polythink-benchmark",
+    "crates/polythink-evolution",
     "crates/polythink-mcp",
     "crates/polythink-cli",
 ]
@@ -27,6 +29,8 @@ polythink-orchestrator = { path = "crates/polythink-orchestrator" }
 polythink-providers = { path = "crates/polythink-providers" }
 polythink-runtime = { path = "crates/polythink-runtime" }
 polythink-workflow = { path = "crates/polythink-workflow" }
+polythink-benchmark = { path = "crates/polythink-benchmark" }
+polythink-evolution = { path = "crates/polythink-evolution" }
 reqwest = { version = "0.13.4", features = ["json", "stream"] }
 rmcp = { version = "3.12.1", default-features = false, features = ["base64", "macros", "server", "transport-io", "schemars"] }
 rusqlite = { version = "0.43.0", features = ["bundled"] }
@@ -37,3 +41,4 @@ thiserror = "2.0"
 tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread", "sync", "time"] }
 uuid = { version = "1.0", features = ["v4", "serde"] }
 futures-util = "0.3"
+sha2 = "0.10"
