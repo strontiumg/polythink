@@ -190,6 +190,7 @@ The detailed, transparent timeline—including what is known and what was not pr
 - [Platform compatibility matrix](docs/PLATFORM-COMPATIBILITY.md)
 - [Architecture and agent roles](docs/ARCHITECTURE.md)
 - [Version history: V0 to V14](docs/VERSION-HISTORY.md)
+- [Release process](docs/RELEASING.md)
 - [Roadmap](docs/ROADMAP.md)
 - [Security policy](SECURITY.md)
 - [Security review](SECURITY-REVIEW.md)
