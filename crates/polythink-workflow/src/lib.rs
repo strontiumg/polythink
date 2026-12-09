@@ -72,7 +72,7 @@ pub enum WorkflowError {
 #[derive(Debug)]
 pub struct WorkflowFailure {
     pub error: WorkflowError,
-    pub partial_session: Session,
+    pub partial_session: Box<Session>,
 }
 
 pub async fn run_full_workflow<F>(
@@ -90,7 +90,7 @@ where
         Ok(()) => Ok(session),
         Err(error) => Err(WorkflowFailure {
             error,
-            partial_session: session,
+            partial_session: Box::new(session),
         }),
     }
 }
