@@ -17,3 +17,6 @@ clap.workspace = true
 polythink-core.workspace = true
 polythink-memory.workspace = true
 serde_json.workspace = true
+polythink-benchmark.workspace = true
+polythink-evolution.workspace = true
+polythink-hosts.workspace = true
