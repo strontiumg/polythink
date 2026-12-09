@@ -6,6 +6,12 @@ For the complete development story, including the original V0 concept and the pr
 
 ## Unreleased
 
+- Added the Rust Evolution Lead and ten-member Evolution Council with isolated candidate generation and sequential adversarial review.
+- Added the paired benchmark evaluator, human-approval promotion gate, release backups and rollback.
+- Added native project MCP bridge installation for seven verified hosts; Grok Build retains its native adapter.
+- Added Evolution Council and proposal retrieval MCP tools plus CLI commands for benchmark evaluation, promotion, rollback and host setup.
+- Added manual-only OpenAI and Anthropic live provider smoke tests guarded by explicit paid-call acknowledgement.
+
 - Added the initial Rust Engine Preview 0.1.0 workspace alongside the V14 skill and platform adapters.
 - Added async Anthropic Messages and OpenAI-compatible provider clients with redirect, credential, size, timeout, and endpoint validation.
 - Added bounded agent-task scheduling with per-agent cancellation, timeout outcomes, and roster-order result preservation.

@@ -203,11 +203,31 @@ PolyThink began as a simple Lead-versus-agents debate concept and grew into a cr
 
 The detailed, transparent timeline—including what is known and what was not preserved—is in [Version History](docs/VERSION-HISTORY.md). V0–V8 are design milestones, not claimed public software releases.
 
+## Rust migration status
+
+| Component | Status |
+|---|---|
+| Core debate engine | Implemented |
+| Provider routing and bounded agent execution | Implemented |
+| Full Lead + 10-agent workflow | Implemented |
+| SQLite persistence and checkpoints | Implemented |
+| MCP task workflow | Implemented |
+| Evolution Lead + ten-member Council | Implemented |
+| Paired benchmark evaluator | Implemented |
+| Approval-gated candidate promotion and rollback | Implemented; human approval required |
+| Native project MCP bridges | Implemented for seven hosts; unit-tested |
+| Grok Build MCP bridge | Manual/native adapter retained |
+| Live provider smoke-test harness | Implemented; real request requires credentials and explicit execution |
+| Live authenticated provider validation | Pending user-configured secrets and paid smoke-test run |
+| IDE end-to-end validation across supported host versions | Pending |
+
 ## Documentation
 
 - [Installation guide](docs/INSTALLATION.md)
 - [Platform compatibility matrix](docs/PLATFORM-COMPATIBILITY.md)
 - [Architecture and agent roles](docs/ARCHITECTURE.md)
+- [Rust Engine and Evolution migration](docs/RUST-ENGINE.md)
+- [Rust live provider smoke tests](crates/polythink-providers/LIVE-TESTING.md)
 - [Version history: V0 to V14](docs/VERSION-HISTORY.md)
 - [Release process](docs/RELEASING.md)
 - [Roadmap](docs/ROADMAP.md)

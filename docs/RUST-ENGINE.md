@@ -202,12 +202,11 @@ Host configuration file locations and wrapper syntax vary; use the host's curren
 
 ## Current boundaries and next migration work
 
-The Rust preview does not yet include:
-- the Evolution Council and system-improvement debate;
-- benchmark execution, candidate comparison, promotion gates and rollback;
-- native IDE subagent/session bridges;
-- inheritance of host browser, shell, filesystem and other local tools;
-- automatic provider retries or a total monetary budget;
-- live authenticated integration tests against paid provider accounts.
+Remaining boundaries:
+- Native host config registration is implemented for seven hosts and covered by unit tests, but live authenticated IDE sessions have not been tested on every host/version.
+- Grok Build stays on the existing V14 native skill/subagent adapter because no verified local MCP config format is claimed.
+- The Rust task and Evolution workflows use provider APIs; they do not inherit host browser, shell, filesystem or other local tools.
+- Automatic provider retries and a hard total monetary budget are not yet implemented.
+- Live provider smoke tests are implemented but require user-configured credentials and explicit execution.
 
-The existing V14 Python runtime and platform adapters remain available for those capabilities. Do not remove them until equivalent Rust behavior has been tested against representative V14 traces, saved-session migration has been validated, provider cost controls have been added, and paired benchmark/regression results justify changing the default runtime.
+The existing V14 Python runtime and platform adapters remain available during this migration. Do not remove them until equivalent Rust behavior has been tested against representative V14 traces, saved-session migration has been validated, provider cost controls have been added, and paired benchmark/regression results justify changing the default runtime.

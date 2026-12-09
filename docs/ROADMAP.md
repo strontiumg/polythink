@@ -13,17 +13,24 @@ This is an intent document, not a promise that every item is scheduled or implem
 - Optional Anthropic and OpenAI-compatible API runtime.
 - Offline tests, security preflight, and GitHub Actions.
 
-## Rust engine migration — current preview 0.1.0
+## Rust engine migration — Preview 0.1.0
 
-The Rust workspace is available alongside V14. The current preview provides the domain state machine, SQLite session store, CLI, and MCP stdio server. It does not replace the Python provider runtime or autonomously launch model agents yet.
+Implemented in the Rust workspace:
+- Typed session/debate state, SQLite persistence and checkpointed task workflow.
+- Async provider clients, role routing and bounded parallel agent calls.
+- Full Lead + 10 specialist task workflow, three blind judges and Meta-Evaluator.
+- Evolution Lead + ten-specialist Council and isolated candidate storage.
+- Paired core/holdout/regression benchmark evaluator and explicit approval-gated promotion/rollback.
+- Project-local MCP bridge installer for Claude Code, Codex, Antigravity, Cursor, Gemini CLI, GitHub Copilot and OpenCode.
+- Ignored live OpenAI/Anthropic smoke tests and a manual paid-call GitHub Actions workflow.
 
-Next engineering gates:
-- Commit and maintain a Cargo.lock for reproducible binary builds.
-- Add migration tests from V14 JSON session records into SQLite.
-- Add async provider adapters with endpoint validation, bounded concurrency, cancellation, and cost budgets.
-- Implement persistent agent/session recovery.
-- Port benchmark and candidate-evolution execution.
-- Run paired V14-versus-Rust evaluations before any default-runtime switch.
+Remaining:
+- Commit Cargo.lock through the Rust CI workflow for reproducible dependency resolution.
+- Run live provider smoke tests after provider secrets are configured.
+- Validate the MCP bridge in each installed IDE/agent-host version.
+- Add provider retry policies and a hard total spend budget.
+- Run paired V14-versus-Rust quality/cost/latency comparisons before any default-runtime switch.
+- Keep Grok Build on the existing native V14 adapter unless its supported MCP config format is verified.
 
 ## Near-term priorities
 
