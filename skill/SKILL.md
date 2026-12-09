@@ -82,13 +82,14 @@ Native agent files are adapters, not the source of truth. Preserve the same role
 
 ### Rust MCP provider-backed batches and full workflow (optional)
 
-- Before calling `polythink_run_agent_batch` or `polythink_run_full_workflow`, explain that these tools make external provider API calls and may incur charges. Ask for explicit authorization if it has not already been given for this task. Set `cost_authorized=true` only after that authorization. Never infer permission to spend API credits from permission to build or install PolyThink.
-- A full two-round Rust workflow makes approximately 97 model calls across the Lead, ten specialists, three blind judges, and Meta-Evaluator. Actual charges depend on each configured model's token pricing and output length.
+- Before calling `polythink_run_agent_batch`, `polythink_run_full_workflow`, or `polythink_run_evolution_council`, explain that these tools make external provider API calls and may incur charges. Ask for explicit authorization if it has not already been given for this task. Set `cost_authorized=true` only after that authorization. Never infer permission to spend API credits from permission to build or install PolyThink.
+- A full two-round Rust task workflow makes approximately 97 model calls across the Lead, ten specialists, three blind judges, and Meta-Evaluator. A full Evolution Council proposal run makes approximately 53 calls across the Evolution Lead and ten Council roles. Actual charges depend on each configured model's token pricing and output length.
 
 When the Rust PolyThink MCP server exposes `polythink_run_agent_batch` or `polythink_run_full_workflow`, and the user has explicitly authorized API use/cost, it may be used to run configured model calls or the complete workflow. The optional routing file is `.polythink/runtime.json`; provider credentials must be environment variables in the MCP server process.
 
 - Use one batch for the ten independent first-pass assessments when the configured roles/routes exist.
 - Use a one-task batch for each sequential specialist challenge or rebuttal, and for the Lead's response if the `lead` route is configured.
+- Use `polythink_run_evolution_council` only after explicit cost approval, with diagnostics, benchmark history, and an explicit allowlisted `target_paths` set. It writes isolated candidates under `.polythink/evolution/`; it does not edit production. Retrieve the proposal with `polythink_evolution_get_proposal`.
 - Use the returned text as model output, not verified fact. Apply the normal evidence, experiment, and blind-review requirements.
 - Record each response in the persistent PolyThink session using the MCP state tools.
 - Do not assume this MCP tool launches host-native agent sessions or retains provider conversation state; requests are stateless, and the caller must pass the needed context each time.
