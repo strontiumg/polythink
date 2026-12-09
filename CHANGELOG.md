@@ -1,18 +1,55 @@
 # Changelog
 
-## 14.0.0 — Universal Edition
+Significant changes to PolyThink are documented here.
+
+For the complete development story, including the original V0 concept and the pre-release design phase, see [Version History](docs/VERSION-HISTORY.md).
+
+## Unreleased
+
+- Improved repository landing page and navigation.
+- Added installation instructions for the built-in adapters and a broader Agent Skills ecosystem.
+- Added V0–V14 historical timeline with explicit distinction between concept milestones and preserved software releases.
+- Added platform compatibility matrix, architecture guide, adoption checklist, issue forms, and pull-request template.
+
+## V14.0.0 — Universal Cross-Platform Edition
 
 - Rebranded Multi-Thinker as PolyThink.
-- Added a shared platform-independent skill and canonical 25-agent role library.
-- Added native adapters for Claude Code, Codex, Antigravity, Gemini CLI, GitHub Copilot, OpenCode, Cursor, and Grok Build.
-- Added manual-chat workflows for standard chat interfaces.
-- Added a provider-neutral API runtime for Anthropic Messages and OpenAI-compatible Chat Completions endpoints.
-- Preserved the fixed Lead-versus-ten-specialists debate, blind judges, task meta-evaluation, and controlled Evolution Engine.
+- Added consistent `polythink` skill slug, `pt-*` agent IDs, and `.polythink/` shared state directory.
+- Unified the universal skill, role cards, provider runtime, platform adapters, and manual-chat workflow.
+- Added Gemini CLI and GitHub Copilot native adapters.
+- Added provider endpoint validation, secret-handling protections, bounded request/response controls, and GitHub security workflows.
+- Added security preflight and automated cross-platform tests.
 
-## Security hardening — 2026-12-10
+## V13 — Universal platform expansion
 
-- Added a dependency-free pre-publication security scanner for working-tree, staged-index, sensitive-filename, symlink, and reachable-Git-history checks.
-- Hardened the universal provider runtime: HTTPS for remote endpoints, localhost-only unauthenticated HTTP, blocked redirects, bounded request/response sizes and timeouts, inline-secret rejection, and provider-error redaction.
-- Constrained runtime artifact writes to the selected workspace and rejected symlinked state roots.
-- Expanded `.gitignore` for provider configs, credentials, private keys, runtime data, and local artifacts.
-- Added automated GitHub security preflight and CodeQL analysis workflows.
+- Expanded platform adapters and skill-installation compatibility.
+- Improved shared runtime packaging and multi-platform installer behavior.
+- Added more Agent Skills-compatible hosts and generic/manual-chat paths.
+
+## V12 — Portability architecture
+
+- Established a shared platform-independent skill and canonical role-card model.
+- Added adapter-driven installation and universal provider-routing direction.
+- Added migration support and portable manual-chat workflow.
+
+## V11 — Evolution Engine
+
+- Added an Evolution Lead and ten-member Evolution Council.
+- Added persistent learning and performance records.
+- Added isolated candidate creation, benchmarking, approval gates, and rollback.
+
+## V10 — Reliability upgrade
+
+- Completed the two-round Lead-to-agent challenge/response/rebuttal cycle.
+- Added alternative-plan competition and three fresh blind judges.
+- Added a task Meta-Evaluator, plan history, checkpoints, and stronger tests.
+
+## V9 — First packaged implementation
+
+- Packaged the original Lead + ten-specialist concept.
+- Added agent role files, debate instructions, helper scripts, evidence/scoring artifacts, and an Antigravity-oriented workflow.
+
+## V0–V8 — Concept and design phase
+
+- V0 records the original Lead-versus-ten-agents concept.
+- V1–V8 were iterative design discussions before the first preserved package. Individual source snapshots and verified per-version release notes were not retained, so they are not presented as separately shipped releases.

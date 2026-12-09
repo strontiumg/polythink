@@ -1,0 +1,60 @@
+name: Bug report
+description: Report a reproducible PolyThink problem.
+title: "[Bug]: "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not include API keys, .env files, private source code, or unredacted session records.
+  - type: input
+    id: version
+    attributes:
+      label: PolyThink version / commit
+      placeholder: "V14.0.0 / commit SHA"
+    validations:
+      required: true
+  - type: input
+    id: host
+    attributes:
+      label: Host and version
+      placeholder: "Claude Code, Codex, Antigravity, Cursor, etc."
+    validations:
+      required: true
+  - type: dropdown
+    id: install_type
+    attributes:
+      label: Installation method
+      options:
+        - PolyThink full installer
+        - skills CLI (skill only)
+        - Manual chat pack
+        - Universal API runtime
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Provide the smallest reproducible sequence.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Sanitized logs
+      description: Remove secrets, private paths, personal data, and proprietary code.
+      render: text

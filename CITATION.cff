@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "If you use PolyThink in research or software, cite the repository and the exact commit or release you used."
+title: "PolyThink: Portable Multi-Agent Reasoning, Debate, Verification, and Controlled Self-Improvement"
+type: software
+authors:
+  - name: "strontiumg"
+repository-code: "https://github.com/strontiumg/polythink"
+url: "https://github.com/strontiumg/polythink"
+version: "14.0.0"
+date-released: "2026-12-10"
+abstract: >-
+  PolyThink is a portable multi-agent reasoning workflow built around one fixed
+  Lead Thinker, ten independent specialists, structured one-to-one debate,
+  independent blind review, and benchmark-gated system evolution.

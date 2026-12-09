@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Installation and platform guide
+    url: https://github.com/strontiumg/polythink/blob/main/docs/INSTALLATION.md
+    about: Check the install instructions and platform compatibility notes first.
+  - name: Security policy
+    url: https://github.com/strontiumg/polythink/blob/main/SECURITY.md
+    about: Report vulnerabilities privately using the security policy.
+  - name: Version history
+    url: https://github.com/strontiumg/polythink/blob/main/docs/VERSION-HISTORY.md
+    about: Review the V0–V14 development timeline.

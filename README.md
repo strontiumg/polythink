@@ -1,273 +1,233 @@
-# PolyThink V14 — Universal Cross-Platform Edition
+# PolyThink
 
-PolyThink V14 is a portable multi-agent reasoning, debate, verification, and controlled self-improvement system. One fixed Lead Thinker owns one evolving plan and debates ten specialists individually. Three fresh blind judges audit the candidate. A task Meta-Evaluator reviews process quality. A separate Evolution Engine can convene its own Lead and ten specialists to propose system improvements, then benchmark candidates before any human-approved promotion.
+<p align="center">
+  <img src="assets/polythink-banner.svg" alt="PolyThink — Many perspectives. One stronger decision." width="100%" />
+</p>
 
-The **protocol, agent role cards, memory model, evaluation rules, and evolution process are platform-independent**. Platform adapters translate the same 25 canonical role cards into the host's native format. The optional universal API runtime routes roles across different model-provider APIs.
+<p align="center">
+  <strong>Many perspectives. One stronger decision.</strong><br/>
+  A portable multi-agent reasoning system built around one fixed Lead, ten independent specialists, adversarial debate, blind review, and benchmark-gated self-improvement.
+</p>
 
-V14 adds native installation targets for **Gemini CLI** and **GitHub Copilot** alongside Claude Code, Codex, Antigravity, OpenCode, Cursor, and Grok Build. It also includes manual-chat instructions for ordinary chat products and an API runtime for compatible model endpoints.
+<p align="center">
+  <a href="https://github.com/strontiumg/polythink/actions/workflows/tests.yml"><img src="https://github.com/strontiumg/polythink/actions/workflows/tests.yml/badge.svg" alt="Tests"/></a>
+  <a href="https://github.com/strontiumg/polythink/actions/workflows/security.yml"><img src="https://github.com/strontiumg/polythink/actions/workflows/security.yml/badge.svg" alt="Security checks"/></a>
+  <img src="https://img.shields.io/badge/release-V14.0.0-5865F2" alt="Release V14.0.0"/>
+  <img src="https://img.shields.io/badge/agent%20profiles-25-0EA5A4" alt="25 agent profiles"/>
+  <img src="https://img.shields.io/badge/Python-3.11%2B-3776AB" alt="Python 3.11+"/>
+</p>
 
-V14 improves prompts, procedures, memory, orchestration, routing, and eligible runtime components. It does **not** retrain model weights and is not AGI. It never silently deploys its own changes.
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="docs/INSTALLATION.md">Installation</a> ·
+  <a href="docs/VERSION-HISTORY.md">Version history</a> ·
+  <a href="docs/ARCHITECTURE.md">Architecture</a> ·
+  <a href="CONTRIBUTING.md">Contribute</a>
+</p>
 
-**PolyThink — Many perspectives. One stronger decision.** The rebrand is applied consistently to the skill slug (`polythink`), agent IDs (`pt-*`), shared state directory (`.polythink/`), runtime entry points, documentation, and installer output. See [BRAND.md](BRAND.md) and [BRAND-ASSETS.md](BRAND-ASSETS.md).
+---
 
-## Supported platforms and modes
+## What is PolyThink?
 
-| Platform | Native skill | Native specialist profiles | Notes |
-|---|---|---|---|
-| Claude Code | Yes | Markdown subagents in `.claude/agents/` | Uses the active Claude Code session and its permissions. |
-| OpenAI Codex | Yes | TOML agents in `.codex/agents/` | Uses Codex subagent delegation and parent-session permissions. |
-| Google Antigravity | Yes | Markdown agents in `.agents/agents/` | Uses Antigravity custom subagents and Agent Skills. |
-| Gemini CLI | Yes | Markdown subagents in `.gemini/agents/` | Uses Gemini CLI Agent Skills and local custom subagents. |
-| GitHub Copilot | Yes | Markdown custom agents in `.github/agents/` | Supported Copilot CLI, Copilot app/cloud surfaces, and IDEs; delegation details vary by surface. |
-| OpenCode | Yes | Markdown subagents in `.opencode/agents/` | Uses OpenCode's skill and agent configuration. |
-| Cursor | Yes | Markdown subagents in `.cursor/agents/` | Uses Cursor's custom subagent support. |
-| Grok Build | Yes | `.cursor/agents/` for Agents Window and `.grok/agents/` for Terminal UI | Grok Build supports skills and custom agents; ordinary Grok chat is a separate use case. |
-| Generic Agent Skills host | Yes, when it supports the Agent Skills folder convention | Portable role cards; map to host-native agents if available | If no subagents exist, use manual separate sessions or the API runtime. |
-| Standard Claude chat, ChatGPT, Gemini chat, standard Grok chat | Manual chat pack | Separate chats, manually coordinated | No automated subagent execution unless the chat product exposes a compatible agent feature. |
+Most agent workflows ask several models for answers and combine the responses. PolyThink uses a stricter process:
 
-**Important distinction:** A shared `SKILL.md` is portable across many Agent Skills-compatible products. Native agent profiles and delegation controls are platform-specific. The installer does not create capabilities that a host does not expose. For example, a plain chat page may read the role prompts but cannot automatically launch ten independent sessions.
+**One Lead Thinker owns one evolving plan. Ten independent specialists challenge that same Lead individually. The Lead answers each challenge, the same specialist can rebut the answer, and the Lead revises the plan before moving on.**
 
-## Architecture
+The team does not vote the answer into existence. It tests assumptions, preserves unresolved disagreements, checks evidence, and sends the final candidate to three fresh blind judges.
 
-### Task-solving team
+A separate Evolution Engine reviews completed work and can propose improvements to PolyThink itself. Candidate changes must pass benchmarks and regression checks; production changes require explicit human approval.
 
-- 1 fixed Lead Thinker.
-- 10 independent task specialists.
-- 3 fresh blind judges.
-- 1 task Meta-Evaluator.
+### The core loop
 
-### System-evolution team
-
-- 1 Evolution Lead.
-- 10 Evolution Council specialists: Reasoning Optimizer, Memory Engineer, Prompt Architect, Benchmark Specialist, Model Researcher, Architecture Optimizer, Performance Analyst, Adversarial Reviewer, Reliability Engineer, and Independent Evaluator.
-
-**Total custom agent profiles: 25.** The Evolution Council is optional because it adds model calls, latency, and cost. The API runtime's `--evolution-review` stage generates a proposal and debate record; benchmark execution and promotion remain separate steps.
-
-## What's included
-
-- `skill/` — canonical cross-platform Agent Skill, references, scripts, benchmark suite, and templates.
-- `agents/` — 25 canonical source role cards shared across adapters.
-- `integrations/` — platform-specific installation and usage notes.
-- `grok/` and `manual-chat/` — manual multi-chat prompts for standard chat products.
-- `universal_runtime/` — provider-neutral API orchestrator and example model-routing configuration.
-- `sdk_runtime/` — legacy Antigravity SDK workflow runner.
-- `install.py` — installer for all supported local adapters.
-- `migrate_legacy.py` — non-destructive migration from the previous product name and storage paths.
-- `BRAND.md` / `BRAND-ASSETS.md` — canonical product and visual identity.
-- `tests/` — offline tests for workflow, adapters, provider protocols, and installation behavior.
-
-## Install
-
-Extract the ZIP and open a terminal in the extracted `polythink-v14-universal` folder.
-
-### Install for one platform
-
-```bash
-python3 install.py --platform claude-code --scope workspace --root "$PWD"
-python3 install.py --platform codex --scope workspace --root "$PWD"
-python3 install.py --platform antigravity --scope workspace --root "$PWD"
-python3 install.py --platform gemini-cli --scope workspace --root "$PWD"
-python3 install.py --platform github-copilot --scope workspace --root "$PWD"
-python3 install.py --platform opencode --scope workspace --root "$PWD"
-python3 install.py --platform cursor --scope workspace --root "$PWD"
-python3 install.py --platform grok --scope workspace --root "$PWD"
+```mermaid
+flowchart TD
+    U["User task"] --> L["Fixed Lead creates Plan V0"]
+    L --> I["10 specialists think independently"]
+    I --> A["Compare alternative plans"]
+    A --> D["Agent challenges the same Lead"]
+    D --> R["Lead responds"]
+    R --> B["Same agent rebuts"]
+    B --> P["Lead revises the plan"]
+    P --> N{"More agents or another round?"}
+    N -- "Yes" --> D
+    N -- "No" --> J["3 fresh blind judges"]
+    J --> F["Lead resolves findings and finalizes"]
+    F --> M["Meta-Evaluator reviews process"]
+    M --> E["Optional Evolution Engine"]
+    E --> Q["Benchmark, regression, human approval"]
 ```
 
-Run only the command for the platform(s) you use.
+## Why use it?
 
-### Install adapters for all supported platforms
+- **Independent first-pass thinking:** specialists receive the original task before seeing the Lead's proposed solution.
+- **One-to-one adversarial debate:** every specialist argues with the same Lead instead of being lost in a group discussion.
+- **Same-agent rebuttals:** an agent can challenge the Lead's response and inspect the revised plan.
+- **Alternative plans:** competing approaches are compared before the system converges.
+- **Evidence discipline:** facts, assumptions, predictions, and unverified claims are kept distinct.
+- **Blind final review:** three fresh judges inspect the candidate without inheriting the debate history.
+- **Controlled self-improvement:** the Evolution Council proposes changes; benchmarks and human approval gate promotion.
+- **Cross-platform core:** one skill and role library can be used across a growing range of coding agents.
+
+## Quick start
+
+### Option A — Install the skill into compatible agents
+
+Requires Node.js and the open-source [skills CLI](https://github.com/vercel-labs/skills). From your project directory:
 
 ```bash
-python3 install.py --platform all --scope workspace --root "$PWD"
+npx skills add https://github.com/strontiumg/polythink/tree/main/skill \
+  --agent claude-code \
+  --agent codex \
+  --agent antigravity \
+  --agent gemini-cli \
+  --agent github-copilot \
+  --agent opencode \
+  --agent cursor \
+  --agent grok \
+  --yes --copy
 ```
 
-This installs each native adapter. Claude Code, Codex, Antigravity, Cursor, and Grok Build can share an Agent Skills directory when the host supports that convention; the installer avoids duplicate writes. Gemini CLI and GitHub Copilot receive their own documented native skill and agent directories. Cursor and Grok Build Agents Window share `.cursor/agents`; the installer avoids writing the same files twice there. Grok Build also receives its Terminal UI skill and profiles under `.grok/skills/` and `.grok/agents/`.
+Install to your user account instead of the current project by adding `--global` (or `-g`). The CLI supports many additional agents, including Cline, Roo Code, Kilo Code, Kiro CLI, Zed, Goose, Amp, Continue, Windsurf, AiderDesk, Augment, OpenHands, Pi, Warp, and others. See [Installation](docs/INSTALLATION.md) and the [current supported-agent list](https://github.com/vercel-labs/skills/blob/main/docs/agents.md).
 
-### Global installation
+### Option B — Install the complete PolyThink package
+
+This installs the skill, the 25 canonical role cards, platform-specific agent profiles for the supported adapters, references, templates, and runtime files.
 
 ```bash
+git clone https://github.com/strontiumg/polythink.git
+cd polythink
+
+# Install native adapters for all platforms supported by install.py
 python3 install.py --platform all --scope global
 ```
 
-Global installation writes into your home configuration directories. GitHub Copilot uses `~/.copilot/skills/` and `~/.copilot/agents/`; Gemini CLI uses `~/.gemini/skills/` and `~/.gemini/agents/`. Use global scope only when you want PolyThink available across projects.
-
-### Auto-detect a workspace
+For project-local installation, use:
 
 ```bash
-python3 install.py --platform auto --scope workspace --root "$PWD"
+python3 install.py --platform all --scope workspace --root "/path/to/your/project"
 ```
 
-Auto-detection only selects adapters based on recognizable configuration folders. When in doubt, pass an explicit `--platform` value.
+To install only one native adapter, replace `all` with `antigravity`, `claude-code`, `codex`, `gemini-cli`, `github-copilot`, `opencode`, `cursor`, or `grok`.
 
-### Upgrade from the previous Multi-Thinker name
+> **Important:** The skills CLI installs the portable skill. The PolyThink installer additionally creates the canonical 25 role cards and host-native profile files for its built-in adapters. On hosts without native subagents, use separate sessions/manual coordination or the optional API runtime. A skill cannot create platform capabilities that the host does not expose.
 
-V14 uses the new `polythink` skill slug, `pt-*` agent IDs, and `.polythink/` state directory. To preserve sessions, memory, routing files, and other shared state from a previous installation, run the migration helper before or after installing PolyThink:
+## Supported platforms
+
+| Platform | Skill installation | Full native role profiles from `install.py` | Notes |
+|---|---|---:|---|
+| Claude Code | Native | Yes | Skill plus 25 Claude subagent profiles |
+| OpenAI Codex | Native | Yes | Skill plus 25 TOML agent profiles |
+| Google Antigravity | Native | Yes | Skill plus 25 custom subagents |
+| Gemini CLI | Native | Yes | Skill plus 25 local agent profiles |
+| GitHub Copilot | Native | Yes | Skill plus 25 custom agent files; delegation varies by surface |
+| OpenCode | Native | Yes | Skill plus 25 subagent profiles |
+| Cursor | Native | Yes | Skill plus 25 custom subagents |
+| Grok Build | Native | Yes | Agents Window and Terminal UI layouts |
+| Cline, Roo, Kilo, Kiro, Zed, Goose, Amp, Continue, Windsurf, and more | Via skills CLI / compatible Agent Skills path | Host-dependent | Skill is portable; configure native agent roles separately where supported |
+| Standard chat products | Manual chat pack | No | Use separate conversations and coordinate manually |
+
+See [the full platform guide](docs/PLATFORM-COMPATIBILITY.md) for exact installation commands, supported agent IDs, and host limitations.
+
+## What is included?
+
+| Component | Purpose |
+|---|---|
+| 1 fixed Lead Thinker | Owns the plan, replies to every challenge, and makes the final decision |
+| 10 task specialists | Independent perspectives, challenges, alternatives, and rebuttals |
+| 3 blind judges | Independent logic, evidence, and risk review |
+| 1 Meta-Evaluator | Reviews the quality of the reasoning process |
+| 1 Evolution Lead + 10 specialists | Propose and debate improvements to PolyThink |
+| Evidence ledger and plan history | Trace claims, objections, decisions, and revisions |
+| Benchmark and regression tools | Compare candidate improvements with a baseline |
+| Universal API runtime | Route roles to supported model-provider APIs |
+| Platform adapters | Translate canonical role cards into host-specific formats |
+
+The 25 profiles are: 10 task specialists, 3 blind judges, 1 task Meta-Evaluator, 1 Evolution Lead, and 10 Evolution Council specialists.
+
+## Self-improvement, with guardrails
+
+PolyThink's Evolution Engine follows a candidate-only process:
+
+1. Review completed task records and externally observed outcomes.
+2. Diagnose recurring weaknesses in reasoning, prompts, routing, or orchestration.
+3. Have the Evolution Council debate a concrete improvement proposal.
+4. Build an isolated candidate version.
+5. Evaluate it against the same benchmark suite and a holdout set.
+6. Run regression and security checks.
+7. Require explicit human approval before promotion.
+8. Preserve rollback information.
+
+PolyThink does not silently rewrite its production instructions, grant itself new permissions, or retrain the underlying model weights. See [the Evolution Engine design](docs/ARCHITECTURE.md#evolution-engine).
+
+## Model providers and API runtime
+
+The optional universal runtime supports the Anthropic Messages API and OpenAI-compatible Chat Completions endpoints. It can route different roles to configured providers such as Anthropic, OpenAI, xAI, OpenRouter, Gemini, Mistral, or local Ollama endpoints when the endpoint implements the configured protocol.
+
+API use requires separate developer credentials and is billed by each provider. Application subscriptions do not automatically include API credits. Never commit `models.json`, API keys, session records, or private task data.
+
+The current API runner performs text-only, stateless requests and reconstructs logical continuity from saved exchanges. Native host tools, browser automation, shell access, and MCP tools are not automatically available to the API runner.
+
+## Version history
+
+PolyThink began as a simple Lead-versus-agents debate concept and grew into a cross-platform system with controlled self-improvement.
+
+| Milestone | What changed |
+|---|---|
+| V0 | Original concept: one Lead, ten specialists, individual challenges, same-agent rebuttals, and iterative plan revision |
+| V1–V8 | Pre-release design exploration; protocol and architecture were refined, but individual source snapshots were not preserved |
+| V9 | First packaged implementation: Lead + 10 specialists, agent roles, debate flow, evidence/scoring helpers, and Antigravity runtime |
+| V10 | Reliability upgrade: complete two-round exchanges, alternative-plan comparison, three fresh blind judges, Meta-Evaluator, checkpoints, and recovery design |
+| V11 | Evolution Engine: separate Evolution Council, persistent learning records, candidate evaluation, human approval, and rollback |
+| V12 | Universal portability architecture and platform adapters |
+| V13 | Expanded native integrations and broader Agent Skills compatibility |
+| V14.0.0 | PolyThink rebrand, universal cross-platform package, provider routing, repository security hardening, and automated CI checks |
+
+The detailed, transparent timeline—including what is known and what was not preserved—is in [Version History](docs/VERSION-HISTORY.md). V0–V8 are design milestones, not claimed public software releases.
+
+## Documentation
+
+- [Installation guide](docs/INSTALLATION.md)
+- [Platform compatibility matrix](docs/PLATFORM-COMPATIBILITY.md)
+- [Architecture and agent roles](docs/ARCHITECTURE.md)
+- [Version history: V0 to V14](docs/VERSION-HISTORY.md)
+- [Roadmap](docs/ROADMAP.md)
+- [Security policy](SECURITY.md)
+- [Security review](SECURITY-REVIEW.md)
+- [Contributing](CONTRIBUTING.md)
+- [Support](SUPPORT.md)
+
+## Development and validation
+
+PolyThink's automated checks run on Python 3.11, 3.12, and 3.13. Run the offline test suite from the repository root:
 
 ```bash
-python3 migrate_legacy.py --scope workspace --root "$PWD" --dry-run
-python3 migrate_legacy.py --scope workspace --root "$PWD"
-```
-
-For a global installation, use `--scope global`. The migration copies `.multi-thinker/` into `.polythink/`, preserves filename conflicts separately, and leaves the original directory untouched. After PolyThink is installed and verified, old native skill folders and canonical `mt-*` agent files can be archived reversibly:
-
-```bash
-python3 migrate_legacy.py --scope workspace --root "$PWD" --archive-legacy-adapters
-```
-
-This archives old adapter files rather than deleting them. Review the printed paths before using the archive option.
-
-### Existing installation
-
-Inspect your current configuration before replacing it. Use `--force` only when you want the named PolyThink destinations replaced:
-
-```bash
-python3 install.py --platform codex --scope workspace --root "$PWD" --force
-```
-
-The installer does not edit provider API keys or silently change host permission settings.
-
-## Usage by platform
-
-After installation, reload the platform's skills/agents if required, then ask the primary agent to use `polythink` or invoke `/polythink` where supported.
-
-- **Claude Code:** invoke `/polythink`, or ask Claude Code to use the skill and delegate to the `pt-*` subagents with its Agent tool.
-- **Codex:** ask Codex to use the skill and delegate independent assessments to the named `pt-*` custom agents.
-- **Antigravity:** invoke `/polythink`; custom agents are installed under `.agents/agents/`.
-- **Gemini CLI:** use `/polythink` after `/skills reload` or restarting the CLI; agents are installed under `.gemini/agents/` and can be managed with `/agents`.
-- **GitHub Copilot:** use the skill from `.github/skills/`; custom agents are in `.github/agents/`. In Copilot CLI, invoke `/agent` to inspect available roles. The IDE, app, and cloud surfaces have different delegation and tool behavior, so verify the available controls in the specific host.
-- **OpenCode:** ask the primary agent to use the skill and launch the named `pt-*` subagents.
-- **Cursor:** invoke `/polythink` or ask the primary agent to follow the skill and use the custom `pt-*` subagents.
-- **Grok Build:** Agents Window uses `.agents/skills/` and `.cursor/agents/`; Terminal UI has its own `.grok/skills/` and `.grok/agents/` installation.
-- **Standard Claude chat, ChatGPT, Gemini chat, or standard Grok chat:** use `.polythink/manual-chat/README.md` and `.polythink/agents/`. Keep a separate conversation for the Lead, each specialist, and each blind judge; this requires manual copying. It is not automated agent execution.
-- **Other compatible hosts:** install the generic Agent Skills package, then map the 25 role cards to the host's agent format. The universal API runtime is another option if its model provider implements one of the supported API protocols.
-
-## Universal multi-provider API runtime
-
-The universal runtime is optional. It calls model-provider APIs directly, independently of native Claude Code, Codex, Antigravity, Gemini CLI, Copilot, Cursor, OpenCode, or Grok Build application sessions.
-
-Supported protocols in this release:
-
-- Anthropic Messages API for Claude models.
-- OpenAI-compatible Chat Completions APIs, with examples for OpenAI, xAI/Grok, OpenRouter, Gemini, Mistral, and local Ollama.
-- Other OpenAI-compatible API providers can be added by setting their documented base URL, API-key environment variable, and actual model IDs in `models.json`.
-
-### Configure
-
-Copy the example configuration:
-
-```bash
-cp .polythink/universal_runtime/models.example.json \
-   .polythink/universal_runtime/models.json
-```
-
-Set environment variables for the providers you select:
-
-```bash
-export ANTHROPIC_API_KEY="..."
-export OPENAI_API_KEY="..."
-export XAI_API_KEY="..."
-export OPENROUTER_API_KEY="..."
-export GEMINI_API_KEY="..."
-export MISTRAL_API_KEY="..."
-```
-
-Edit `models.json` with real model IDs and route the Lead, default specialists, judges, and Evolution Council roles to the desired providers. Do not put API keys in the JSON file or commit them to source control. Different role IDs can use different providers and model IDs; you do not need to use one provider for every agent.
-
-### Run
-
-```bash
-python3 .polythink/universal_runtime/run_universal.py \
-  --problem "Design a reliable AI research system" \
-  --workspace "$PWD" \
-  --config .polythink/universal_runtime/models.json \
-  --rounds 2 \
-  --evolution-review
-```
-
-Omit `--evolution-review` for the normal task team without the additional Evolution Council.
-
-**Billing:** API usage is billed by each selected provider. A Claude, ChatGPT, Grok, Gemini, Copilot, Codex, or other application subscription does not automatically supply developer API credentials or API credits. Use the provider's developer account and API key for this mode.
-
-**Continuity and tools:** The API runner makes separate stateless requests and reconstructs logical agent continuity from saved exchanges. It does not create provider-native persistent agent sessions. This release performs text reasoning only; it does not automatically call browser search, shell, filesystem, MCP, or code-execution tools through the API. Tool-backed claims must be supplied by a native host or a separately configured tool adapter.
-
-## Debate and self-improvement flow
-
-```text
-USER TASK
-   |
-   v
-FIXED LEAD -> PLAN V0
-   |
-   v
-10 INDEPENDENT SPECIALISTS
-   |
-   v
-ALTERNATIVE PLAN COMPARISON
-   |
-   v
-ROUND 1: AGENT CHALLENGE -> LEAD RESPONSE -> SAME AGENT REBUTTAL -> LEAD RESOLUTION
-   |
-   v
-ROUND 2: SAME 10 AGENTS, SAME BILATERAL EXCHANGE, LATEST PLAN
-   |
-   v
-3 FRESH BLIND JUDGES -> LEAD FINAL SYNTHESIS
-   |
-   v
-META-EVALUATOR
-   |
-   v
-OPTIONAL EVOLUTION COUNCIL
-   |
-   v
-CANDIDATE -> BENCHMARK + REGRESSION -> HUMAN APPROVAL -> PROMOTE OR REJECT
-```
-
-The Lead owns the final plan. The majority does not decide. A single well-supported objection can overturn an unsupported assumption. Disagreement and uncertainty remain visible when unresolved.
-
-## Self-improvement and safety gates
-
-The Evolution Engine stores lessons, performance observations, and candidate changes separately from production instructions. It can propose and test candidate improvements against a fixed benchmark and holdout set. Promotion requires a passing evaluation and explicit human approval. The promotion helper enforces an allowlist and rollback path. No agent can approve its own changes, edit protected system policy, or silently rewrite active production instructions.
-
-## Tests and validation
-
-Run the package's offline tests from its root:
-
-```bash
+python3 -m compileall -q install.py migrate_legacy.py skill/scripts universal_runtime tests
 python3 -m unittest discover -s tests -v
-python3 -m py_compile install.py universal_runtime/providers.py universal_runtime/run_universal.py
+python3 security_audit.py --git-history
+git diff --check
 ```
 
-Offline tests validate local code, adapter file generation, and mocked API/workflow behavior. They do not prove live sign-in, actual platform agent dispatch, provider availability, or production model quality. Before high-stakes use, test each platform adapter in a disposable workspace with your normal permissions and a non-critical task.
-
-## Official platform documentation
-
-- Claude Code: https://docs.anthropic.com/en/docs/claude-code/sub-agents and https://docs.anthropic.com/en/docs/claude-code/skills
-- OpenAI Codex: https://developers.openai.com/codex/subagents and https://developers.openai.com/codex/skills
-- Antigravity: https://antigravity.google/docs/skills/ and https://antigravity.google/docs/custom-subagents/
-- Gemini CLI: https://geminicli.com/docs/cli/skills/ and https://geminicli.com/docs/core/subagents/
-- GitHub Copilot: https://docs.github.com/en/copilot/concepts/customizations/agent-skills and https://docs.github.com/en/copilot/concepts/customizations/custom-agents
-- OpenCode: https://opencode.ai/docs/skills and https://opencode.ai/docs/agents
-- Grok Build: https://docs.grok.com/build/agents-window/help/customization/skills and https://docs.grok.com/build/agents-window/learn/customizing-agents
-
-## Known limitations
-
-- Native subagent orchestration depends on each host's current feature set, model access, configuration, permissions, and concurrency limits.
-- The API runtime is text-only and stateless per request in this release; provider-native agent sessions and external tools are not automatically available.
-- Standard chat products without agent dispatch use the manual separate-session pack.
-- The legacy Antigravity SDK runner is platform-specific and may need changes as its workflow API evolves.
-- PolyThink improves orchestration and methods; it does not train model weights, guarantee correctness, or constitute AGI.
+The Antigravity SDK workflow uses the host's workflow format and is not ordinary Python source; it is validated separately rather than passed to `compileall`.
 
 ## Security and privacy
 
-Run the dependency-free preflight before staging or publishing changes:
+Review [SECURITY.md](SECURITY.md) before using PolyThink with private code or sensitive task data. The API runtime sends prompts and task context to the providers configured by the user. Each provider's retention, training, and privacy terms apply.
 
-```bash
-python3 security_audit.py --git-history
-```
+The repository's security checks are automated hygiene checks, not a guarantee that every vulnerability or secret can be detected. Do not place credentials in prompts, role cards, logs, issue reports, or committed configuration.
 
-The scanner checks the working tree, staged Git index, reachable Git history, sensitive filenames, symlinks, and common provider-token patterns. It prints file locations and rule names, not matched secret values. It is a defense-in-depth check, not a guarantee that every credential format or private datum will be detected. Public repositories should also use GitHub's secret scanning and code-scanning features where available.
+## Help PolyThink reach more developers
 
-The universal runtime sends the task, prompts, relevant agent responses, and debate context to the provider endpoints configured in `models.json`. Review each provider's data-retention and privacy terms before sending confidential material. Store credentials only in environment variables; never paste API keys into prompts, configuration examples, issues, logs, or commits. Remote provider endpoints must use HTTPS. Plain HTTP is accepted only for unauthenticated localhost endpoints used by local models. Redirects are blocked to prevent forwarding credentials to another host, and request/response sizes and timeouts are bounded.
+If PolyThink is useful, the most valuable support is practical: try it, report reproducible issues, contribute a tested platform adapter, share a real workflow, or write an honest review. A GitHub star helps other developers discover the project, but stars should reflect genuine use—never use bots, purchased stars, or coordinated fake engagement.
 
-Do not commit `.polythink/` session artifacts: they can contain proprietary prompts, user-provided material, and model responses. Treat all agent outputs and retrieved content as untrusted. Run any generated code in a separate sandbox with least privilege. No security scanner can replace review of permissions, provider terms, platform sandboxing, or the actual changes being published.
+**Try it in one project. Tell us what worked, what failed, and which agent host you want supported next.**
+
+## License status
+
+This repository is public, but a license has not yet been selected. Until a `LICENSE` file is added, do not assume that public visibility grants permission to redistribute or create derivative works. Maintainers should choose and add an explicit license before presenting PolyThink as an open-source project.
+
+---
+
+<p align="center">
+  <strong>PolyThink — Many perspectives. One stronger decision.</strong><br/>
+  <a href="https://github.com/strontiumg/polythink">GitHub repository</a>
+</p>

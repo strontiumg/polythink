@@ -1,0 +1,49 @@
+name: Feature request
+description: Propose an improvement or a new agent-platform integration.
+title: "[Feature]: "
+labels: ["enhancement", "triage"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem to solve
+      description: What limitation or user need does this address?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: Describe the desired workflow and expected outcome.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Debate and reasoning
+        - Agent orchestration
+        - Platform adapter
+        - Provider runtime
+        - Evolution engine
+        - Memory and evaluation
+        - Documentation
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Platform (if relevant)
+      placeholder: "e.g. Kilo Code, Roo Code, Kiro, Zed"
+  - type: input
+    id: docs
+    attributes:
+      label: Official platform documentation
+      description: Link the official skill / agent / subagent documentation if this is an adapter request.
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: How should we verify that the improvement works?
