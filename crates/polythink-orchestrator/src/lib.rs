@@ -64,7 +64,14 @@ pub enum SchedulerError {
     EmptyAgentId,
     DuplicateAgentId(String),
     ZeroTimeout,
+    TimeoutTooLong,
+    TooManyTasks,
+    ParallelismTooHigh,
 }
+
+pub const MAX_PARALLEL_AGENTS: usize = 64;
+pub const MAX_AGENT_TASKS: usize = 256;
+pub const MAX_AGENT_TIMEOUT_SECONDS: u64 = 600;
 
 pub async fn execute_bounded<I, O, E, F, Fut>(
     tasks: Vec<AgentTask<I>>,
@@ -79,8 +86,17 @@ where
     F: Fn(String, I) -> Fut + Clone + Send + Sync,
     Fut: Future<Output = Result<O, E>> + Send,
 {
+    if tasks.len() > MAX_AGENT_TASKS {
+        return Err(SchedulerError::TooManyTasks);
+    }
+    if max_parallel.get() > MAX_PARALLEL_AGENTS {
+        return Err(SchedulerError::ParallelismTooHigh);
+    }
     if per_agent_timeout.is_zero() {
         return Err(SchedulerError::ZeroTimeout);
+    }
+    if per_agent_timeout > Duration::from_secs(MAX_AGENT_TIMEOUT_SECONDS) {
+        return Err(SchedulerError::TimeoutTooLong);
     }
 
     let mut seen = std::collections::HashSet::with_capacity(tasks.len());
@@ -220,7 +236,7 @@ mod tests {
             Duration::from_secs(1),
             |_, _| async { Ok(()) },
         ).await;
-        assert_eq!(empty, Err(SchedulerError::EmptyAgentId));
+        assert!(matches!(empty, Err(SchedulerError::EmptyAgentId)));
 
         let duplicate = execute_bounded(
             vec![

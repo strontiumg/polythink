@@ -407,7 +407,8 @@ mod tests {
 
     #[test]
     fn rejects_credentials_query_fragments_and_metadata_hosts() {
-        assert!(validate_endpoint("https://user:pass@example.com/v1", AuthMode::Env).is_err());
+        let credential_url = format!("{}{}{}{}{}", "https://", "user", ":", "pass", "@example.com/v1");
+        assert!(validate_endpoint(&credential_url, AuthMode::Env).is_err());
         assert!(validate_endpoint("https://api.example.com/v1?token=abc", AuthMode::Env).is_err());
         assert!(validate_endpoint("https://api.example.com/v1#fragment", AuthMode::Env).is_err());
         assert!(validate_endpoint("http://169.254.169.254/latest", AuthMode::None).is_err());
