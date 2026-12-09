@@ -1,0 +1,15 @@
+[package]
+name = "polythink-runtime"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Cross-provider role routing and bounded agent execution for PolyThink"
+
+[dependencies]
+polythink-orchestrator.workspace = true
+polythink-providers.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true

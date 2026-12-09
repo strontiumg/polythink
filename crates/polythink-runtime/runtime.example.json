@@ -1,0 +1,37 @@
+{
+  "providers": {
+    "anthropic": {
+      "protocol": "anthropic_messages",
+      "base_url": "https://api.anthropic.com",
+      "auth": "env",
+      "api_key_env": "ANTHROPIC_API_KEY"
+    },
+    "openai": {
+      "protocol": "openai_chat_completions",
+      "base_url": "https://api.openai.com/v1",
+      "auth": "env",
+      "api_key_env": "OPENAI_API_KEY"
+    },
+    "local-ollama": {
+      "protocol": "openai_chat_completions",
+      "base_url": "http://localhost:11434/v1",
+      "auth": "none"
+    }
+  },
+  "routes": {
+    "lead": {
+      "provider": "anthropic",
+      "model": "YOUR_CLAUDE_MODEL_ID"
+    },
+    "pt-systems-architect": {
+      "provider": "openai",
+      "model": "YOUR_OPENAI_MODEL_ID"
+    },
+    "pt-research-evidence": {
+      "provider": "local-ollama",
+      "model": "YOUR_LOCAL_MODEL_ID"
+    }
+  },
+  "max_parallel": 5,
+  "timeout_seconds": 180
+}
