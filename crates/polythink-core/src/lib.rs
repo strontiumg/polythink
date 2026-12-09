@@ -316,6 +316,9 @@ impl Session {
         judge_id: impl Into<String>,
         content: impl Into<String>,
     ) -> Result<(), CoreError> {
+        if self.status == SessionStatus::Completed {
+            return Err(CoreError::InvalidTransition("completed sessions cannot accept blind audits"));
+        }
         if self.current_plan.is_none() {
             return Err(CoreError::InvalidTransition("a plan is required before blind review"));
         }
@@ -350,6 +353,9 @@ impl Session {
         if self.blind_audits.len() != 3 {
             return Err(CoreError::InvalidTransition("three blind judge reports are required before meta-evaluation"));
         }
+        if self.meta_evaluation.is_some() {
+            return Err(CoreError::InvalidTransition("meta-evaluation has already been recorded"));
+        }
         let content = non_empty(content.into(), "meta-evaluation")?;
         self.meta_evaluation = Some(content);
         self.touch();
@@ -362,6 +368,12 @@ impl Session {
         }
         if self.exchanges.iter().any(|e| e.stage != ExchangeStage::Resolved) {
             return Err(CoreError::InvalidTransition("all Lead-agent exchanges must be resolved before completion"));
+        }
+        if self.blind_audits.len() != 3 {
+            return Err(CoreError::InvalidTransition("exactly three blind judge reports are required before completion"));
+        }
+        if self.meta_evaluation.is_none() {
+            return Err(CoreError::InvalidTransition("meta-evaluation is required before completion"));
         }
         self.status = SessionStatus::Completed;
         self.touch();
@@ -476,6 +488,10 @@ mod tests {
     #[test]
     fn completed_session_rejects_new_exchanges() {
         let mut session = sample();
+        session.add_blind_audit("pt-judge-logic", "Logic").unwrap();
+        session.add_blind_audit("pt-judge-evidence", "Evidence").unwrap();
+        session.add_blind_audit("pt-judge-risk", "Risk").unwrap();
+        session.set_meta_evaluation("Process review").unwrap();
         session.finish().unwrap();
         assert!(session.begin_exchange(1, "pt-red-team", "Too late").is_err());
     }
