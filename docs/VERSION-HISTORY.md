@@ -132,18 +132,19 @@ Improvements:
 
 ### Rust Engine Preview 0.1.0 — Parallel implementation
 
-This is a preview code line alongside V14, not a replacement V15 release.
+This preview line runs alongside V14; it is not a replacement V15 release.
 
-- Added a Cargo workspace with `polythink-core`, `polythink-memory`, `polythink-mcp`, and `polythink-cli`.
-- Added typed task, plan version, independent assessment, and Lead-agent exchange models.
-- Added state-machine enforcement for challenge → Lead response → same-agent rebuttal → Lead resolution.
-- Added SQLite persistence under `.polythink/engine.sqlite3`.
-- Added CLI commands for initialization, session creation, and session inspection.
-- Added an MCP stdio server exposing session and debate-state tools to compatible hosts.
-- Added a Rust CI workflow for formatting, workspace tests, Clippy, and release builds.
-- Adopted the MIT License.
+- Added a Cargo workspace with eight crates: core, memory, providers, orchestrator, runtime, workflow, MCP, and CLI.
+- Added a typed task/session domain model and plan-version history.
+- Added the fixed-Lead debate state machine with same-agent rebuttals and ordered resolution.
+- Added three blind-audit records and a process-only Meta-Evaluation gate before session completion.
+- Added local SQLite persistence and partial-workflow checkpoints.
+- Added async Anthropic Messages and OpenAI-compatible provider clients, environment-based credential lookup, endpoint/redirect/size/time limits, role-based model routing, and bounded concurrency.
+- Added the full task-solving workflow: independent specialist assessments, alternative-plan synthesis, sequential one-to-one debate rounds, blind judges, final Lead synthesis, and Meta-Evaluator.
+- Added MCP tools for state management, role-routed agent batches, and full task execution; provider-cost authorization is required.
+- Added a CLI, Rust CI checks, and MIT licensing.
 
-The preview currently records and validates workflow state. The existing V14 host skill still performs model reasoning; autonomous provider routing and native subagent orchestration have not yet been ported to Rust.
+The Evolution Council, benchmark-gated system promotion, native host subagent bridges, and live authenticated provider tests remain future Rust migration work. V14 remains available as the supported baseline for those capabilities.
 
 ## What is not claimed
 

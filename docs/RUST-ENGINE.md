@@ -2,53 +2,96 @@
 
 ## Status
 
-The Rust workspace is an experimental parallel implementation. PolyThink V14's Markdown skill, role cards, Python installer, universal API runtime, and platform adapters remain the supported baseline while the Rust engine is validated.
+PolyThink now has a hybrid Rust implementation alongside the established V14 Python runtime, Markdown skill, 25 role cards, installer, and platform adapters. The Rust preview is a parallel implementation; it does not replace or delete the V14 baseline.
 
-The first Rust preview implements the typed domain model, enforced Lead-agent exchange state machine, SQLite session persistence, CLI scaffolding, and an MCP stdio server for recording and retrieving session state.
+The Rust workspace includes:
+- a typed task/session model and ordered debate state machine;
+- local SQLite persistence and checkpoint recovery;
+- async Anthropic Messages and OpenAI-compatible Chat Completions clients;
+- role-to-provider/model routing;
+- bounded async agent scheduling;
+- the complete task-solving sequence exposed through MCP;
+- a CLI and MCP stdio server.
 
-It does **not yet** replace the V14 end-to-end runtime or autonomously launch the ten agents. The new provider crate can make bounded async calls to Anthropic Messages and OpenAI-compatible Chat Completions endpoints, and the scheduler can run independent async agent tasks with a concurrency ceiling and per-agent timeouts. Those primitives are not yet joined into a complete Lead-plus-ten-agent runtime. The MCP server exposes structured tools for persisting and validating the workflow; the connected host still supplies the actual agent reasoning.
+The Rust task workflow performs provider API calls using the role routes and prompt cards. It does **not** launch host-native agent sessions or inherit the IDE's browser, shell, filesystem, or other local tools. The Evolution Council, benchmark-gated candidate promotion, and native host bridges remain on the V14 path while their Rust equivalents are developed.
 
 ## Architecture
 
 ```text
-PolyThink skill + 25 Markdown role cards
-                  |
-           Host AI / IDE agent
-                  |
-            MCP stdio server
-                  |
-          Typed Rust domain core
-             /           \
-        SQLite memory   CLI
-               |
-       Provider clients
-      /              \
- Anthropic       OpenAI-compatible
-      \              /
-       Bounded scheduler
+                     User task
+                         |
+                  Rust MCP server
+                         |
+                polythink-workflow
+                         |
+              One fixed Lead Thinker
+                         |
+       +-----------------+-----------------+
+       |                 |                 |
+  Ten specialists   Three blind       Meta-Evaluator
+   (independent +      judges          (process only)
+   sequential debate)     |
+       |                  |
+       +---------+--------+
+                 |
+          Evolving plan
+                 |
+       SQLite session record
+                 |
+      Full transcript is queryable
 ```
 
 ### Workspace crates
 
-| Crate | Responsibility | Preview status |
+| Crate | Responsibility | Status |
 |---|---|---|
-| `polythink-core` | Task, plan, assessment and exchange types; legal state transitions | Implemented |
-| `polythink-memory` | Local SQLite persistence and workspace path checks | Implemented |
-| `polythink-mcp` | MCP tools for sessions, debate state, and optional provider-backed agent batches | Implemented; CI validation required |
-| `polythink-cli` | Initialize state, create sessions, inspect sessions | Implemented |
-| `polythink-providers` | Async Anthropic Messages and OpenAI-compatible Chat Completions clients with credential/transport limits | Implemented preview |
-| `polythink-orchestrator` | Bounded concurrency, timeouts, cancellation, stable roster-order results | Implemented preview |
-| `polythink-runtime` | Role ID → provider/model routing and batched model calls | Implemented preview; not the full task loop |
-| Native host bridges | IDE-specific subagent launch and session continuation | Planned; existing adapters remain |
-| Evolution runtime | Benchmark execution, candidate management and promotion | Planned; Python remains baseline |
+| `polythink-core` | Typed task, plan versions, assessments, bilateral exchanges, blind audits and completion rules | Implemented |
+| `polythink-memory` | SQLite session snapshots, recent-session listing and workspace state-path checks | Implemented |
+| `polythink-providers` | Async Anthropic Messages and OpenAI-compatible Chat Completions requests | Implemented |
+| `polythink-orchestrator` | Bounded concurrency, per-agent timeout/cancellation and roster-order results | Implemented |
+| `polythink-runtime` | Agent ID to provider/model routing and batched model calls | Implemented |
+| `polythink-workflow` | Lead plan, independent assessments, sequential debate rounds, blind judges and Meta-Evaluator | Implemented preview |
+| `polythink-mcp` | Session tools, provider-backed batches and full-workflow tool | Implemented |
+| `polythink-cli` | Initialize state, create sessions and inspect saved sessions | Implemented |
 
-## Build requirements
+## Full task workflow
 
+The MCP tool `polythink_run_full_workflow` executes this sequence:
+
+1. The fixed Lead creates Plan V0 without seeing specialist answers.
+2. Ten specialists independently assess the original task without seeing Plan V0 or each other's responses.
+3. The Lead compares distinct approaches and creates an improved working plan.
+4. For each specialist, one at a time: specialist challenge → Lead response → same-specialist rebuttal → Lead resolution and plan revision.
+5. The same ten specialists complete the configured second round when `rounds=2`.
+6. Three fresh blind judges independently audit the candidate plan. Each judge receives the task and candidate, not the debate transcript or the other judges' reports.
+7. The same Lead resolves material judge findings and writes the final plan.
+8. The Meta-Evaluator reviews process quality only. It cannot alter the task decision.
+9. The session is marked complete only after all three blind audits and the Meta-Evaluation are saved.
+
+Use `rounds=1` for one complete debate round or `rounds=2` for the normal two-round sequence. Other values are rejected.
+
+### Approximate API call count
+
+A two-round execution makes approximately **97 provider calls**:
+
+- 1 initial Lead plan;
+- 10 independent specialist assessments;
+- 1 alternative-plan synthesis;
+- 80 debate turns (10 specialists × 2 rounds × 4 turns);
+- 3 blind judges;
+- 1 final Lead synthesis;
+- 1 Meta-Evaluator.
+
+Actual cost depends on configured provider/model routes, input context, output length and current provider pricing. The MCP tool requires `cost_authorized: true`; the host must set it only after the user explicitly approves the external API spend. Building or installing PolyThink does not authorize paid provider calls.
+
+## Build and test
+
+Requirements:
 - Rust stable; workspace MSRV is Rust 1.85.
 - Cargo.
-- A C toolchain may be required by SQLite's bundled native build on some platforms.
+- A supported C toolchain may be required for SQLite's bundled native build on some platforms.
 
-Install Rust using [rustup](https://rustup.rs/), then from the repository root:
+From the repository root:
 
 ```bash
 rustc --version
@@ -59,7 +102,34 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo build --workspace --release
 ```
 
-The workspace currently uses Tokio 1.54.1, the official MCP Rust SDK `rmcp` 3.12.1, and rusqlite 0.43.0. See [Tokio](https://docs.rs/tokio/latest/tokio/), [rmcp](https://docs.rs/rmcp/latest/rmcp/), and [rusqlite](https://docs.rs/rusqlite/latest/rusqlite/).
+GitHub Actions runs these four Rust checks on changes to the Rust workspace. The current CI workflow also runs the existing Python test matrix and history-aware security preflight.
+
+## Provider routing
+
+Copy the example configuration:
+
+```bash
+mkdir -p .polythink
+cp crates/polythink-runtime/runtime.example.json .polythink/runtime.json
+```
+
+Edit the model IDs in `.polythink/runtime.json`. It maps canonical agent IDs such as `lead`, `pt-systems-architect`, and `pt-judge-risk` to a provider and model.
+
+Supported protocol identifiers:
+- `anthropic_messages`
+- `openai_chat_completions`
+
+Set credentials in the MCP server process environment. Do not put credential values in the JSON file:
+
+```bash
+export ANTHROPIC_API_KEY="..."
+export OPENAI_API_KEY="..."
+cargo run -p polythink-mcp
+```
+
+Provider safeguards include environment-variable-only credentials, HTTPS for remote endpoints, unauthenticated HTTP only for localhost, redirect blocking, bounded request and response sizes, bounded timeouts and output-token limits. The provider client does not implement automatic retries or a total monetary budget. Each successful API call is billed by its provider.
+
+The runtime example includes a local Ollama-compatible endpoint. It uses unauthenticated HTTP only when the endpoint is localhost; the local model must support the OpenAI-compatible Chat Completions API.
 
 ## CLI
 
@@ -74,46 +144,22 @@ Create a session:
 ```bash
 cargo run -p polythink-cli -- create-session \
   "Design a reliable AI research system" \
-  --criterion "All ten specialist exchanges are recorded" \
+  --criterion "All ten specialist assessments are recorded" \
   --constraint "Do not deploy unapproved changes" \
   --workspace .
 ```
 
-Inspect a session by its returned ID:
+Inspect a session using its returned ID:
 
 ```bash
 cargo run -p polythink-cli -- show-session SESSION_ID --workspace .
 ```
 
-State is stored in `.polythink/engine.sqlite3`. It contains task and debate content; keep it out of Git.
+The CLI and MCP server use `.polythink/engine.sqlite3` inside the selected workspace. The local routing file is `.polythink/runtime.json`. Both are ignored by Git because they can contain sensitive task context or local configuration.
 
-## Async provider clients and role routing
+## MCP tools
 
-The `polythink-providers` crate supports:
-- Anthropic Messages (`anthropic_messages`).
-- OpenAI-compatible Chat Completions (`openai_chat_completions`).
-- Environment-variable credentials only.
-- HTTPS for remote providers; unauthenticated HTTP is limited to localhost.
-- Redirect blocking, bounded request/response sizes, finite timeouts, and output-token limits.
-
-Example provider configs are in `crates/polythink-providers/examples/`. The `polythink-runtime` crate maps an agent ID to a provider ID and model ID, then submits the task through `polythink-orchestrator`. See `crates/polythink-runtime/runtime.example.json`.
-
-The scheduler caps simultaneous calls, applies a per-agent timeout, cancels timed-out futures, and returns outcomes in original roster order. A timeout or provider error is recorded as a per-agent failure; the caller decides whether to retry or continue.
-
-This is not yet an autonomous task runner. The caller supplies each agent's system prompt and task prompt. The complete Lead/debate/judge/evolution loop remains in the V14 skill and native platform integrations until the Rust workflow reaches parity.
-
-## MCP server
-
-Build and run the stdio server:
-
-```bash
-cargo run -p polythink-mcp
-```
-
-The server uses the current working directory as its workspace and stores state in `.polythink/engine.sqlite3`.
-
-### Exposed tools
-
+The Rust MCP server exposes:
 - `polythink_create_session`
 - `polythink_get_session`
 - `polythink_set_initial_plan`
@@ -123,72 +169,45 @@ The server uses the current working directory as its workspace and stores state 
 - `polythink_record_agent_rebuttal`
 - `polythink_resolve_exchange`
 - `polythink_finish_session`
-- `polythink_run_agent_batch` (requires optional `.polythink/runtime.json` provider routing)
-- `polythink_run_full_workflow` (runs the complete Lead + ten specialists + three blind judges + Meta-Evaluator sequence)
+- `polythink_run_agent_batch`
+- `polythink_run_full_workflow`
 
-The state machine rejects out-of-order transitions, enforces the original agent identity on rebuttals, and allows only one unresolved exchange at a time. The optional batch tool performs provider API calls for the explicit tasks the host submits. The host still owns the Lead's plan, debate sequence, agent prompt construction, tool permissions, and final synthesis.
+The API-backed tools require the optional `.polythink/runtime.json` and the referenced environment variables. Both require `cost_authorized: true`. The full workflow checkpoints the session after meaningful state changes and returns a compact result with its `session_id`, plan, phase counts and completion state. Retrieve the complete plan history, specialist transcripts, judge reports and Meta-Evaluation with `polythink_get_session`.
 
-The MCP server also exposes `polythink_run_agent_batch`. It is available when `.polythink/runtime.json` exists and validates successfully. Each task's `agent_id` selects the role's provider/model route. The MCP tool calls providers through `polythink-runtime` and returns per-agent completion, failure, or timeout records. The root Cargo workspace and MCP crate must include the `polythink-runtime` and `polythink-orchestrator` path dependencies respectively.
-
-Create a local runtime config by copying `crates/polythink-runtime/runtime.example.json` to `.polythink/runtime.json`. Set the referenced provider API keys in the MCP process environment; never put key values in JSON. Restart the MCP server after changing this file.
-
-Example environment setup before launching the MCP server:
-
-```bash
-export ANTHROPIC_API_KEY="..."
-export OPENAI_API_KEY="..."
-cargo run -p polythink-mcp
-```
-
-Use `polythink_run_agent_batch` for independent assessments or a single agent's challenge/rebuttal call. Use `polythink_run_full_workflow` to run the complete Lead → ten specialists → two rounds of individual debate → three blind judges → final Lead synthesis → Meta-Evaluator sequence. A two-round workflow makes approximately 97 model calls; actual spend depends on the selected models, token usage, and provider pricing. Both tools require `cost_authorized: true`, which must be supplied only after explicit user approval. The host still owns the Lead's plan, debate order, and final synthesis. API requests are separately billed by each provider. Do not call this tool unless the user has authorized provider usage and cost.
-
-## MCP client setup
-
-For a local clone, use an absolute path to the repository.
-
-### Claude Code
-
-```bash
-claude mcp add polythink -- cargo run --manifest-path /absolute/path/to/polythink/Cargo.toml -p polythink-mcp
-```
-
-### Codex
+For Codex:
 
 ```bash
 codex mcp add polythink -- cargo run --manifest-path /absolute/path/to/polythink/Cargo.toml -p polythink-mcp
 ```
 
-### Cursor, Antigravity, OpenCode, Gemini CLI, and other MCP clients
+For Claude Code:
 
-Add a local stdio MCP server to the host's MCP configuration:
-
-```json
-{
-  "mcpServers": {
-    "polythink": {
-      "command": "cargo",
-      "args": [
-        "run",
-        "--manifest-path",
-        "/absolute/path/to/polythink/Cargo.toml",
-        "-p",
-        "polythink-mcp"
-      ]
-    }
-  }
-}
+```bash
+claude mcp add polythink -- cargo run --manifest-path /absolute/path/to/polythink/Cargo.toml -p polythink-mcp
 ```
 
-MCP configuration key names vary by host; consult that host's current documentation. For routine use, build once with `cargo build --release -p polythink-mcp` and configure the absolute binary path instead of running Cargo on each launch.
+For Cursor, Antigravity, Gemini CLI, OpenCode and other MCP hosts, configure a local stdio server with command `cargo` and arguments:
 
-## Migration strategy
+```json
+[
+  "run",
+  "--manifest-path",
+  "/absolute/path/to/polythink/Cargo.toml",
+  "-p",
+  "polythink-mcp"
+]
+```
 
-1. Keep V14 skill and all native role profiles intact.
-2. Validate the Rust state machine against V14 debate traces.
-3. Validate SQLite recovery and session migration.
-4. Implement async provider adapters and bounded orchestration.
-5. Port benchmark and evolution components.
-6. Compare identical tasks against V14 Python runtime.
-7. Promote Rust only after functional parity and measured reliability targets.
+Host configuration file locations and wrapper syntax vary; use the host's current MCP documentation. For regular use, build the server once with `cargo build --release -p polythink-mcp` and configure the absolute binary path.
 
-Do not delete the Python runtime during this transition.
+## Current boundaries and next migration work
+
+The Rust preview does not yet include:
+- the Evolution Council and system-improvement debate;
+- benchmark execution, candidate comparison, promotion gates and rollback;
+- native IDE subagent/session bridges;
+- inheritance of host browser, shell, filesystem and other local tools;
+- automatic provider retries or a total monetary budget;
+- live authenticated integration tests against paid provider accounts.
+
+The existing V14 Python runtime and platform adapters remain available for those capabilities. Do not remove them until equivalent Rust behavior has been tested against representative V14 traces, saved-session migration has been validated, provider cost controls have been added, and paired benchmark/regression results justify changing the default runtime.
