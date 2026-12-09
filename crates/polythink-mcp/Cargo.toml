@@ -16,6 +16,7 @@ anyhow.workspace = true
 schemars.workspace = true
 polythink-core.workspace = true
 polythink-memory.workspace = true
+polythink-evolution.workspace = true
 polythink-orchestrator.workspace = true
 polythink-runtime.workspace = true
 polythink-workflow.workspace = true

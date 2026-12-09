@@ -1,4 +1,5 @@
 use polythink_core::{Session, TaskSpec};
+use polythink_evolution::{EvolutionInput, EvolutionStore, run_evolution_council};
 use polythink_memory::Store;
 use polythink_orchestrator::{AgentOutcome, AgentTask};
 use polythink_runtime::{AgentPrompt, Runtime};
@@ -96,10 +97,29 @@ struct RunFullWorkflowParams {
     cost_authorized: bool,
 }
 
+#[derive(Debug, Deserialize, JsonSchema)]
+struct RunEvolutionCouncilParams {
+    baseline_version: String,
+    diagnostics: String,
+    #[serde(default)]
+    benchmark_history: String,
+    #[serde(default)]
+    evidence_references: Vec<String>,
+    target_paths: Vec<String>,
+    /// Must be true only after explicit approval for approximately 53 API calls.
+    cost_authorized: bool,
+}
+
+#[derive(Debug, Deserialize, JsonSchema)]
+struct EvolutionProposalParams {
+    proposal_id: String,
+}
+
 #[derive(Clone)]
 struct PolyThinkServer {
     store: Arc<Mutex<Store>>,
     runtime: Option<Arc<Runtime>>,
+    workspace: Arc<PathBuf>,
 }
 
 impl PolyThinkServer {
@@ -136,10 +156,11 @@ impl PolyThinkServer {
         summary
     }
 
-    fn new(store: Store, runtime: Option<Arc<Runtime>>) -> Self {
+    fn new(store: Store, runtime: Option<Arc<Runtime>>, workspace: PathBuf) -> Self {
         Self {
             store: Arc::new(Mutex::new(store)),
             runtime,
+            workspace: Arc::new(workspace),
         }
     }
 
@@ -361,6 +382,70 @@ impl PolyThinkServer {
         }
     }
 
+    #[tool(description = "Run the separate PolyThink Evolution Lead and ten-specialist Council. Generates an isolated candidate proposal and debate record; it never edits production. Requires .polythink/runtime.json and explicit user approval for approximately 53 model calls.")]
+    async fn polythink_run_evolution_council(
+        &self,
+        Parameters(params): Parameters<RunEvolutionCouncilParams>,
+    ) -> Result<String, McpError> {
+        if !params.cost_authorized {
+            return Err(McpError::invalid_params(
+                "Set cost_authorized=true only after the user has explicitly approved the Evolution Council API cost.",
+                None,
+            ));
+        }
+        let runtime = self.runtime.as_ref().ok_or_else(|| {
+            McpError::invalid_params(
+                "PolyThink API runtime is not configured. Add .polythink/runtime.json and restart MCP.",
+                None,
+            )
+        })?;
+        let store = EvolutionStore::open_workspace(self.workspace.as_ref())
+            .map_err(|error| McpError::internal_error(error.to_string(), None))?;
+        let target_files = store.load_target_files(&params.target_paths)
+            .map_err(|error| McpError::invalid_params(error.to_string(), None))?;
+        let input = EvolutionInput {
+            baseline_version: params.baseline_version,
+            diagnostics: params.diagnostics,
+            benchmark_history: params.benchmark_history,
+            evidence_references: params.evidence_references,
+            target_files,
+        };
+        let run = run_evolution_council(runtime.as_ref(), input).await
+            .map_err(|error| McpError::internal_error(error.to_string(), None))?;
+        let proposal_id = run.proposal.proposal_id.clone();
+        let recommendation = run.proposal.recommendation;
+        let title = run.proposal.title.clone();
+        let targets: Vec<String> = run.proposal.changes.iter()
+            .map(|change| change.target_path.clone()).collect();
+        let calls = run.provider_calls_estimate;
+        let proposal_path = store.save_run(&run)
+            .map_err(|error| McpError::internal_error(error.to_string(), None))?;
+        serde_json::to_string_pretty(&json!({
+            "status": "candidate_proposed",
+            "proposal_id": proposal_id,
+            "title": title,
+            "recommendation": recommendation,
+            "target_files": targets,
+            "proposal_directory": proposal_path,
+            "estimated_provider_calls": calls,
+            "production_modified": false,
+            "next_step": "run paired baseline/candidate benchmarks; promotion requires all gates and explicit human approval"
+        })).map_err(|error| McpError::internal_error(error.to_string(), None))
+    }
+
+    #[tool(description = "Retrieve a saved Evolution Council proposal, including its recommendation and target file changes.")]
+    fn polythink_evolution_get_proposal(
+        &self,
+        Parameters(params): Parameters<EvolutionProposalParams>,
+    ) -> Result<String, McpError> {
+        let store = EvolutionStore::open_workspace(self.workspace.as_ref())
+            .map_err(|error| McpError::internal_error(error.to_string(), None))?;
+        let proposal = store.load_proposal(&params.proposal_id)
+            .map_err(|error| McpError::invalid_params(error.to_string(), None))?;
+        serde_json::to_string_pretty(&proposal)
+            .map_err(|error| McpError::internal_error(error.to_string(), None))
+    }
+
     #[tool(description = "Complete a PolyThink session. Every recorded Lead-agent exchange must already be resolved.")]
     fn polythink_finish_session(
         &self,
@@ -375,7 +460,10 @@ impl PolyThinkServer {
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
-    let workspace: PathBuf = std::env::current_dir()?;
+    let workspace: PathBuf = std::env::var_os("POLYTHINK_WORKSPACE")
+        .map(PathBuf::from)
+        .unwrap_or(std::env::current_dir()?);
+    let workspace = workspace.canonicalize()?;
     let store = Store::open_workspace(&workspace)?;
     let runtime_path = workspace.join(".polythink").join("runtime.json");
     let runtime = if runtime_path.exists() {
@@ -383,7 +471,7 @@ async fn main() -> anyhow::Result<()> {
     } else {
         None
     };
-    let service = PolyThinkServer::new(store, runtime).serve(stdio()).await?;
+    let service = PolyThinkServer::new(store, runtime, workspace).serve(stdio()).await?;
     service.waiting().await?;
     Ok(())
 }
