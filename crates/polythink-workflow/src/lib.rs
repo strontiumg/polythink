@@ -304,7 +304,7 @@ You are the same specialist who opened this exchange. Evaluate the Lead's respon
                 LEAD_ID,
                 &lead_system,
                 &format!(
-                    "{task_context}
+                r#"{task_context}
 
 PLAN BEFORE THIS EXCHANGE:
 {current_plan}
@@ -318,9 +318,9 @@ YOUR RESPONSE:
 SAME SPECIALIST REBUTTAL:
 {rebuttal}
 
-Resolve the exchange. Decide what to accept, reject, or leave disputed. Produce a complete revised plan incorporating valid improvements. Return ONLY one valid JSON object with exactly these string fields: {{"resolution":"brief reasoned disposition","revised_plan":"complete revised plan in Markdown"}}. No Markdown code fence and no text outside JSON.",
-                    agent.id
-                ),
+Resolve the exchange. Decide what to accept, reject, or leave disputed. Produce a complete revised plan incorporating valid improvements. Return ONLY one valid JSON object with exactly these string fields: {{"resolution":"brief reasoned disposition","revised_plan":"complete revised plan in Markdown"}}. No Markdown code fence and no text outside JSON."#,
+                agent.id
+            ),
                 6_000,
             )
             .await?;
