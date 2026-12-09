@@ -9,6 +9,7 @@ use std::{
     path::{Path, PathBuf},
 };
 use thiserror::Error;
+use uuid::Uuid;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ConfigFormat {
@@ -270,11 +271,24 @@ fn write_toml(path: &Path, value: &toml::Value) -> Result<(), HostBridgeError> {
 }
 
 fn atomic_write(path: &Path, bytes: &[u8]) -> Result<(), std::io::Error> {
-    let temp = path.with_extension(format!("polythink-tmp-{}", std::process::id()));
+    let temp = path.with_extension(format!("polythink-tmp-{}", Uuid::new_v4()));
     fs::write(&temp, bytes)?;
+    #[cfg(windows)]
     if path.exists() {
-        fs::remove_file(path)?;
+        let backup = path.with_extension(format!("polythink-backup-{}", Uuid::new_v4()));
+        fs::rename(path, &backup)?;
+        match fs::rename(&temp, path) {
+            Ok(()) => { let _ = fs::remove_file(backup); }
+            Err(error) => {
+                let _ = fs::rename(backup, path);
+                let _ = fs::remove_file(&temp);
+                return Err(error);
+            }
+        }
+    } else {
+        fs::rename(temp, path)?;
     }
+    #[cfg(not(windows))]
     fs::rename(temp, path)?;
     Ok(())
 }
