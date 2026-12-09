@@ -1,0 +1,28 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/polythink-core",
+    "crates/polythink-memory",
+    "crates/polythink-mcp",
+    "crates/polythink-cli",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+license = "MIT"
+repository = "https://github.com/strontiumg/polythink"
+
+[workspace.dependencies]
+anyhow = "1.0"
+clap = { version = "4.5", features = ["derive"] }
+polythink-core = { path = "crates/polythink-core" }
+polythink-memory = { path = "crates/polythink-memory" }
+rmcp = { version = "3.12.1", default-features = false, features = ["base64", "macros", "server", "transport-io", "schemars"] }
+rusqlite = { version = "0.43.0", features = ["bundled"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+thiserror = "2.0"
+tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread", "sync", "time"] }
+uuid = { version = "1.0", features = ["v4", "serde"] }
