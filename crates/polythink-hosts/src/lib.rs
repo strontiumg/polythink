@@ -132,7 +132,8 @@ pub fn host_definition(id: &str) -> Result<&'static HostDefinition, HostBridgeEr
 }
 
 pub fn install_mcp_bridge(
-    workspace: &Path,
+    host_project: &Path,
+    polythink_repo: &Path,
     host_id: &str,
     cargo_command: &str,
 ) -> Result<InstalledBridge, HostBridgeError> {
@@ -145,16 +146,30 @@ pub fn install_mcp_bridge(
             "cargo command must not be empty".into(),
         ));
     }
-    let workspace = workspace
+
+    // The target project can be any language. The PolyThink checkout is a
+    // separate path used only for the Cargo manifest invoked by the MCP host.
+    let host_project = host_project
         .canonicalize()
         .map_err(|error| HostBridgeError::InvalidWorkspace(error.to_string()))?;
-    if !workspace.is_dir() || !workspace.join("Cargo.toml").is_file() {
+    if !host_project.is_dir() {
         return Err(HostBridgeError::InvalidWorkspace(
-            "select the PolyThink repository root containing Cargo.toml".into(),
+            "target project must be an existing directory".into(),
         ));
     }
-    let manifest = workspace.join("Cargo.toml").to_string_lossy().to_string();
-    let workspace_text = workspace.to_string_lossy().to_string();
+    let polythink_repo = polythink_repo
+        .canonicalize()
+        .map_err(|error| HostBridgeError::InvalidWorkspace(error.to_string()))?;
+    if !polythink_repo.is_dir()
+        || !polythink_repo.join("Cargo.toml").is_file()
+        || !polythink_repo.join("crates/polythink-mcp/Cargo.toml").is_file()
+    {
+        return Err(HostBridgeError::InvalidWorkspace(
+            "polythink_repo must be a PolyThink checkout containing Cargo.toml and crates/polythink-mcp/Cargo.toml".into(),
+        ));
+    }
+    let manifest = polythink_repo.join("Cargo.toml").to_string_lossy().to_string();
+    let workspace_text = host_project.to_string_lossy().to_string();
     let args = vec![
         "run".to_owned(),
         "--manifest-path".to_owned(),
@@ -163,7 +178,7 @@ pub fn install_mcp_bridge(
         "polythink-mcp".to_owned(),
     ];
     let relative = host.config_path.expect("non-manual host has a config path");
-    let config_path = workspace.join(relative);
+    let config_path = host_project.join(relative);
     let parent = config_path.parent().expect("config path has parent");
     if parent.exists() && fs::symlink_metadata(parent)?.file_type().is_symlink() {
         return Err(HostBridgeError::InvalidConfig(
@@ -230,7 +245,7 @@ pub fn install_mcp_bridge(
                 HostBridgeError::InvalidConfig("Codex config root must be a TOML table".into())
             })?;
             let servers = table
-                .entry("mcp_servers")
+                .entry(String::from("mcp_servers"))
                 .or_insert_with(|| toml::Value::Table(toml::map::Map::new()));
             let servers = servers.as_table_mut().ok_or_else(|| {
                 HostBridgeError::InvalidConfig("mcp_servers must be a TOML table".into())
@@ -326,69 +341,89 @@ fn atomic_write(path: &Path, bytes: &[u8]) -> Result<(), std::io::Error> {
 mod tests {
     use super::*;
 
-    fn workspace() -> tempfile::TempDir {
-        let temp = tempfile::tempdir().unwrap();
-        fs::write(temp.path().join("Cargo.toml"), "[workspace]\n").unwrap();
-        temp
+    fn locations() -> (tempfile::TempDir, tempfile::TempDir) {
+        let project = tempfile::tempdir().unwrap();
+        let poly = tempfile::tempdir().unwrap();
+        fs::write(poly.path().join("Cargo.toml"), "[workspace]\n").unwrap();
+        let mcp_manifest = poly.path().join("crates/polythink-mcp/Cargo.toml");
+        fs::create_dir_all(mcp_manifest.parent().unwrap()).unwrap();
+        fs::write(mcp_manifest, "[package]\nname = \"polythink-mcp\"\n").unwrap();
+        (project, poly)
     }
 
     #[test]
-    fn installs_cursor_bridge_without_removing_existing_servers() {
-        let temp = workspace();
-        let config = temp.path().join(".cursor/mcp.json");
+    fn installs_cursor_bridge_into_non_rust_project_and_preserves_other_servers() {
+        let (project, poly) = locations();
+        let config = project.path().join(".cursor/mcp.json");
         fs::create_dir_all(config.parent().unwrap()).unwrap();
         fs::write(
             &config,
             r#"{"mcpServers":{"existing":{"command":"node","args":["server.js"]}}}"#,
-        )
-        .unwrap();
-        let result = install_mcp_bridge(temp.path(), "cursor", "cargo").unwrap();
+        ).unwrap();
+
+        let result = install_mcp_bridge(project.path(), poly.path(), "cursor", "cargo").unwrap();
         assert!(result.config_path.ends_with(".cursor/mcp.json"));
         let value: JsonValue = serde_json::from_slice(&fs::read(config).unwrap()).unwrap();
         assert!(value["mcpServers"]["existing"].is_object());
         assert_eq!(
             value["mcpServers"]["polythink"]["env"]["POLYTHINK_WORKSPACE"].as_str(),
-            Some(
-                temp.path()
-                    .canonicalize()
-                    .unwrap()
-                    .to_string_lossy()
-                    .as_ref()
-            )
+            Some(project.path().canonicalize().unwrap().to_string_lossy().as_ref())
+        );
+        assert_eq!(
+            value["mcpServers"]["polythink"]["args"][2].as_str(),
+            Some(poly.path().canonicalize().unwrap().join("Cargo.toml").to_string_lossy().as_ref())
         );
     }
 
     #[test]
     fn installs_opencode_bridge_with_native_command_array() {
-        let temp = workspace();
-        install_mcp_bridge(temp.path(), "opencode", "cargo").unwrap();
+        let (project, poly) = locations();
+        install_mcp_bridge(project.path(), poly.path(), "opencode", "cargo").unwrap();
         let value: JsonValue =
-            serde_json::from_slice(&fs::read(temp.path().join("opencode.json")).unwrap()).unwrap();
+            serde_json::from_slice(&fs::read(project.path().join("opencode.json")).unwrap()).unwrap();
         assert_eq!(value["mcp"]["servers"]["polythink"]["type"], "local");
         assert!(value["mcp"]["servers"]["polythink"]["command"].is_array());
+        assert_eq!(
+            value["mcp"]["servers"]["polythink"]["cwd"].as_str(),
+            Some(project.path().canonicalize().unwrap().to_string_lossy().as_ref())
+        );
     }
 
     #[test]
     fn installs_codex_toml_and_preserves_other_config() {
-        let temp = workspace();
-        let config = temp.path().join(".codex/config.toml");
+        let (project, poly) = locations();
+        let config = project.path().join(".codex/config.toml");
         fs::create_dir_all(config.parent().unwrap()).unwrap();
         fs::write(&config, "[profiles.default]\nmodel = \"test\"\n").unwrap();
-        install_mcp_bridge(temp.path(), "codex", "cargo").unwrap();
+        install_mcp_bridge(project.path(), poly.path(), "codex", "cargo").unwrap();
         let value: toml::Value = toml::from_str(&fs::read_to_string(config).unwrap()).unwrap();
         assert_eq!(value["profiles"]["default"]["model"].as_str(), Some("test"));
         assert_eq!(
             value["mcp_servers"]["polythink"]["command"].as_str(),
             Some("cargo")
         );
+        assert_eq!(
+            value["mcp_servers"]["polythink"]["args"][2].as_str(),
+            Some(poly.path().canonicalize().unwrap().join("Cargo.toml").to_string_lossy().as_ref())
+        );
     }
 
     #[test]
     fn refuses_hosts_without_a_verified_native_mcp_config_format() {
-        let temp = workspace();
+        let (project, poly) = locations();
         assert!(matches!(
-            install_mcp_bridge(temp.path(), "grok-build", "cargo"),
+            install_mcp_bridge(project.path(), poly.path(), "grok-build", "cargo"),
             Err(HostBridgeError::ManualOnly(_))
+        ));
+    }
+
+    #[test]
+    fn refuses_a_non_polythink_source_directory() {
+        let (project, other) = locations();
+        fs::remove_file(other.path().join("crates/polythink-mcp/Cargo.toml")).unwrap();
+        assert!(matches!(
+            install_mcp_bridge(project.path(), other.path(), "cursor", "cargo"),
+            Err(HostBridgeError::InvalidWorkspace(_))
         ));
     }
 }

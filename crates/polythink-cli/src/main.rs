@@ -45,8 +45,12 @@ enum Commands {
     /// Merge the PolyThink MCP server into a host's native config without deleting other MCP entries.
     HostInstall {
         host: String,
+        /// Target project that receives the host MCP config. It may be a non-Rust project.
         #[arg(long, default_value = ".")]
         workspace: PathBuf,
+        /// PolyThink source checkout containing Cargo.toml and the MCP crate.
+        #[arg(long, default_value = ".")]
+        polythink_repo: PathBuf,
         #[arg(long, default_value = "cargo")]
         cargo_command: String,
     },

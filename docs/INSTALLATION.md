@@ -140,6 +140,26 @@ python3 install.py --platform antigravity --scope global --force
 
 User-supplied `models.json` routing configuration is preserved by the shared runtime sync. Back up local state before major upgrades.
 
+## Optional Rust MCP bridge
+
+The V14 installer below still installs the portable skill and the 25 host-native role profiles. The Rust bridge is a separate step. It writes the Rust MCP server configuration into the target project, while referencing the separate PolyThink checkout as the command source.
+
+From the PolyThink checkout:
+
+```bash
+POLYTHINK_REPO="$(pwd)"
+TARGET_PROJECT="/absolute/path/to/your/project"
+
+cargo run -p polythink-cli -- host-install antigravity \
+  --workspace "$TARGET_PROJECT" \
+  --polythink-repo "$POLYTHINK_REPO"
+
+# Install the existing V14 skill and native role cards into the same project.
+python3 install.py --platform antigravity --scope workspace --root "$TARGET_PROJECT"
+```
+
+The Rust server stores state and reads `.polythink/runtime.json` under the target project. The API keys remain in the environment of the MCP server process. To enable provider-backed calls, copy the runtime example into the target project's `.polythink/runtime.json` and configure model IDs.
+
 ## 4. Platform-specific instructions
 
 ### Antigravity

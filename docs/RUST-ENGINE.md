@@ -110,11 +110,16 @@ Use:
 
 ```bash
 cargo run -p polythink-cli -- host-list
-cargo run -p polythink-cli -- host-install cursor --workspace .
-cargo run -p polythink-cli -- host-install codex --workspace .
+cargo run -p polythink-cli -- host-install cursor \
+  --workspace "/absolute/path/to/target-project" \
+  --polythink-repo "/absolute/path/to/polythink"
+
+cargo run -p polythink-cli -- host-install codex \
+  --workspace "/absolute/path/to/target-project" \
+  --polythink-repo "/absolute/path/to/polythink"
 ```
 
-These commands register the Rust MCP server only. Use the existing `python3 install.py` V14 installer to place the skill and canonical native role-card files in the host's agent directory. The bridge sets `POLYTHINK_WORKSPACE` so the MCP server opens the correct SQLite and provider-routing files even when the host launches it from another working directory.
+These commands write configuration into the target project (which can be Python, JavaScript, etc.) while the MCP command points back to the separate PolyThink Rust source checkout. The bridge sets `POLYTHINK_WORKSPACE` to the target project so the MCP server opens that project's SQLite state and provider-routing file. These commands register the Rust MCP server only. Use the existing `python3 install.py` V14 installer to place the skill and canonical native role-card files in the target host's agent directory.
 
 The config writers have unit tests for supported JSON/TOML formats and config preservation. Those tests do not prove that every installed host version launches successfully; live IDE session verification remains an operational check.
 
