@@ -215,8 +215,8 @@ The detailed, transparent timeline—including what is known and what was not pr
 | Evolution Lead + ten-member Council | Implemented |
 | Paired benchmark evaluator | Implemented |
 | Approval-gated candidate promotion and rollback | Implemented; human approval required |
-| Native project MCP bridges | Implemented for seven hosts; unit-tested |
-| Grok Build MCP bridge | Manual/native adapter retained |
+| Native project MCP bridges | Implemented for eight hosts; unit-tested |
+| Grok Build MCP bridge | Implemented through `.cursor/mcp.json`; uses `.cursor/agents/` for agent profiles |
 | Live provider smoke-test harness | Implemented; real request requires credentials and explicit execution |
 | Live authenticated provider validation | Pending user-configured secrets and paid smoke-test run |
 | IDE end-to-end validation across supported host versions | Pending |

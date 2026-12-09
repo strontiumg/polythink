@@ -21,7 +21,7 @@ Implemented in the Rust workspace:
 - Full Lead + 10 specialist task workflow, three blind judges and Meta-Evaluator.
 - Evolution Lead + ten-specialist Council and isolated candidate storage.
 - Paired core/holdout/regression benchmark evaluator and explicit approval-gated promotion/rollback.
-- Project-local MCP bridge installer for Claude Code, Codex, Antigravity, Cursor, Gemini CLI, GitHub Copilot and OpenCode.
+- Project-local MCP bridge installer for Claude Code, Codex, Antigravity, Cursor, Gemini CLI, GitHub Copilot, OpenCode and Grok Build.
 - Ignored live OpenAI/Anthropic smoke tests and a manual paid-call GitHub Actions workflow.
 
 Remaining:
@@ -30,7 +30,6 @@ Remaining:
 - Validate the MCP bridge in each installed IDE/agent-host version.
 - Add provider retry policies and a hard total spend budget.
 - Run paired V14-versus-Rust quality/cost/latency comparisons before any default-runtime switch.
-- Keep Grok Build on the existing native V14 adapter unless its supported MCP config format is verified.
 
 ## Near-term priorities
 

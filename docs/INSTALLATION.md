@@ -142,7 +142,7 @@ User-supplied `models.json` routing configuration is preserved by the shared run
 
 ## Optional Rust MCP bridge
 
-The V14 installer below still installs the portable skill and the 25 host-native role profiles. The Rust bridge is a separate step. It writes the Rust MCP server configuration into the target project, while referencing the separate PolyThink checkout as the command source.
+The V14 installer below still installs the portable skill and the 25 host-native role profiles. The Rust bridge is a separate step. It writes the Rust MCP server configuration into the target project, while referencing the separate PolyThink checkout as the command source. Grok Build Agents Window and Terminal UI support the Cursor-compatible `.cursor/mcp.json` project config.
 
 From the PolyThink checkout:
 
@@ -200,7 +200,7 @@ python3 install.py --platform grok --scope global
 
 The adapter writes the Agents Window-compatible skill and agent files and the Terminal UI files. Open the project in Grok Build and invoke the PolyThink skill from the agent interface.
 
-Official docs: https://docs.grok.com/build/agents-window/help/customization/skills
+Official docs: https://docs.grok.com/build/agents-window/help/customization/skills and https://docs.grok.com/build/agents-window/mcp
 
 ### Cursor
 

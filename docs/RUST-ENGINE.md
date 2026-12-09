@@ -13,7 +13,7 @@ Implemented Rust crates:
 - `polythink-workflow`: full Lead + ten-specialist task workflow.
 - `polythink-benchmark`: paired core/holdout/regression evaluation and release gates.
 - `polythink-evolution`: separate Evolution Lead, ten-member Council, isolated proposals, promotion and rollback.
-- `polythink-hosts`: project-local Rust MCP bridge installers for seven host formats.
+- `polythink-hosts`: project-local Rust MCP bridge installers for eight host formats.
 - `polythink-mcp`: persistent session, task workflow and Evolution Council tools.
 - `polythink-cli`: local state, host install, benchmark evaluation, promotion and rollback commands.
 
@@ -104,7 +104,7 @@ cargo run -p polythink-cli -- rollback REL-RELEASE-ID --workspace .
 | Gemini CLI | `.gemini/settings.json` | Installer implemented |
 | GitHub Copilot | `.mcp.json` (portable Copilot harness) | Installer implemented |
 | OpenCode | `opencode.json` | Installer implemented |
-| Grok Build | Existing V14 native adapter | Manual; no unverified MCP schema is generated |
+| Grok Build | `.cursor/mcp.json` | Installer implemented; Agents Window and Terminal UI read the Cursor-compatible MCP config |
 
 Use:
 

@@ -89,10 +89,10 @@ pub const HOSTS: [HostDefinition; 8] = [
     HostDefinition {
         id: "grok-build",
         name: "Grok Build",
-        config_path: None,
-        agent_path: ".cursor/agents/ or .grok/agents/",
-        format: ConfigFormat::ManualOnly,
-        documentation_url: "https://docs.x.ai/",
+        config_path: Some(".cursor/mcp.json"),
+        agent_path: ".cursor/agents/",
+        format: ConfigFormat::JsonMcpServers,
+        documentation_url: "https://docs.grok.com/build/agents-window/mcp",
     },
 ];
 
@@ -409,12 +409,21 @@ mod tests {
     }
 
     #[test]
-    fn refuses_hosts_without_a_verified_native_mcp_config_format() {
+    fn installs_grok_build_agents_window_bridge_using_cursor_compatible_mcp_config() {
         let (project, poly) = locations();
-        assert!(matches!(
-            install_mcp_bridge(project.path(), poly.path(), "grok-build", "cargo"),
-            Err(HostBridgeError::ManualOnly(_))
-        ));
+        let installed = install_mcp_bridge(project.path(), poly.path(), "grok-build", "cargo").unwrap();
+        assert!(installed.config_path.ends_with(".cursor/mcp.json"));
+        assert_eq!(installed.native_agent_path, ".cursor/agents/");
+        let value: JsonValue = serde_json::from_slice(&fs::read(installed.config_path).unwrap()).unwrap();
+        assert!(value["mcpServers"]["polythink"].is_object());
+        assert_eq!(
+            value["mcpServers"]["polythink"]["env"]["POLYTHINK_WORKSPACE"].as_str(),
+            Some(project.path().canonicalize().unwrap().to_string_lossy().as_ref())
+        );
+        assert_eq!(
+            value["mcpServers"]["polythink"]["args"][2].as_str(),
+            Some(poly.path().canonicalize().unwrap().join("Cargo.toml").to_string_lossy().as_ref())
+        );
     }
 
     #[test]

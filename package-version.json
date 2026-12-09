@@ -42,7 +42,7 @@
     "workflow": "implemented-preview; full Lead + ten-specialist task loop with blind judges and Meta-Evaluator",
     "evolution": "implemented-preview; separate Evolution Lead + ten-member Council, isolated candidates, benchmark gates, human-approved promotion and rollback",
     "benchmarks": "implemented-preview; paired core-holdout-regression evaluation",
-    "native_host_bridges": "implemented-preview; seven project-local MCP config adapters; Grok remains native/manual",
+    "native_host_bridges": "implemented-preview; eight project-local MCP config adapters, including Grok Build",
     "live_provider_tests": "harness-implemented; real authenticated run requires user-configured secrets and explicit paid-call authorization",
     "cargo_lock": "committed; CI runs --locked tests, Clippy and release builds"
   }
