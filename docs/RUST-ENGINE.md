@@ -125,7 +125,7 @@ The server uses the current working directory as its workspace and stores state 
 - `polythink_finish_session`
 - `polythink_run_agent_batch` (requires optional `.polythink/runtime.json` provider routing)
 
-The state machine rejects out-of-order transitions, enforces the original agent identity on rebuttals, and allows only one unresolved exchange at a time. The host still owns model calls, scheduling, tool permission, and final synthesis.
+The state machine rejects out-of-order transitions, enforces the original agent identity on rebuttals, and allows only one unresolved exchange at a time. The optional batch tool performs provider API calls for the explicit tasks the host submits. The host still owns the Lead's plan, debate sequence, agent prompt construction, tool permissions, and final synthesis.
 
 The MCP server also exposes `polythink_run_agent_batch`. It is available when `.polythink/runtime.json` exists and validates successfully. Each task's `agent_id` selects the role's provider/model route. The MCP tool calls providers through `polythink-runtime` and returns per-agent completion, failure, or timeout records. The root Cargo workspace and MCP crate must include the `polythink-runtime` and `polythink-orchestrator` path dependencies respectively.
 
