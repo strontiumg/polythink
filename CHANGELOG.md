@@ -9,6 +9,8 @@ For the complete development story, including the original V0 concept and the pr
 - Added the initial Rust Engine Preview 0.1.0 workspace alongside the V14 skill and platform adapters.
 - Added async Anthropic Messages and OpenAI-compatible provider clients with redirect, credential, size, timeout, and endpoint validation.
 - Added bounded agent-task scheduling with per-agent cancellation, timeout outcomes, and roster-order result preservation.
+- Added the full Rust Lead-versus-ten workflow: independent assessments, alternative-plan synthesis, two rounds of bilateral debate, blind judges, final Lead synthesis, and Meta-Evaluator.
+- Added partial-session checkpoints and a mandatory provider-cost authorization field on MCP model-call tools.
 - Added role-based model routing that dispatches each configured agent prompt to its selected provider/model pair.
 - Exposed optional provider-backed agent batches through the Rust MCP server when `.polythink/runtime.json` is configured.
 - Added typed Lead-agent debate state, SQLite persistence, a CLI, and an MCP stdio server.

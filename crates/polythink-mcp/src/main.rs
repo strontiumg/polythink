@@ -77,6 +77,8 @@ struct AgentPromptInput {
 #[derive(Debug, Deserialize, JsonSchema)]
 struct RunAgentBatchParams {
     tasks: Vec<AgentPromptInput>,
+    /// Must be true only after the user explicitly authorizes provider API charges.
+    cost_authorized: bool,
 }
 
 fn default_rounds() -> u8 { 2 }
@@ -90,6 +92,8 @@ struct RunFullWorkflowParams {
     constraints: Vec<String>,
     #[serde(default = "default_rounds")]
     rounds: u8,
+    /// Must be true only after the user explicitly authorizes the multi-call workflow cost.
+    cost_authorized: bool,
 }
 
 #[derive(Clone)]
@@ -226,6 +230,12 @@ impl PolyThinkServer {
         &self,
         Parameters(params): Parameters<RunAgentBatchParams>,
     ) -> Result<String, McpError> {
+        if !params.cost_authorized {
+            return Err(McpError::invalid_params(
+                "Set cost_authorized=true only after the user has explicitly approved the provider API call cost.",
+                None,
+            ));
+        }
         let runtime = self.runtime.as_ref().ok_or_else(|| {
             McpError::invalid_params(
                 "PolyThink API runtime is not configured. Add .polythink/runtime.json, set the referenced provider environment variables, and restart the MCP server.",
@@ -277,6 +287,12 @@ impl PolyThinkServer {
         &self,
         Parameters(params): Parameters<RunFullWorkflowParams>,
     ) -> Result<String, McpError> {
+        if !params.cost_authorized {
+            return Err(McpError::invalid_params(
+                "Set cost_authorized=true only after the user has explicitly approved the full workflow's provider API cost.",
+                None,
+            ));
+        }
         let runtime = self.runtime.clone().ok_or_else(|| {
             McpError::invalid_params(
                 "PolyThink API runtime is not configured. Add .polythink/runtime.json, set the referenced provider environment variables, and restart the MCP server.",

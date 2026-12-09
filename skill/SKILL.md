@@ -80,9 +80,12 @@ This is a provider-neutral skill. The core protocol lives in this `SKILL.md` and
 
 Native agent files are adapters, not the source of truth. Preserve the same role instructions and debate protocol across platforms.
 
-### Rust MCP provider-backed batches (optional)
+### Rust MCP provider-backed batches and full workflow (optional)
 
-When the Rust PolyThink MCP server exposes `polythink_run_agent_batch`, and the user has explicitly authorized API use/cost, it may be used to run configured model calls for agent IDs. The optional routing file is `.polythink/runtime.json`; provider credentials must be environment variables in the MCP server process.
+- Before calling `polythink_run_agent_batch` or `polythink_run_full_workflow`, explain that these tools make external provider API calls and may incur charges. Ask for explicit authorization if it has not already been given for this task. Set `cost_authorized=true` only after that authorization. Never infer permission to spend API credits from permission to build or install PolyThink.
+- A full two-round Rust workflow makes approximately 97 model calls across the Lead, ten specialists, three blind judges, and Meta-Evaluator. Actual charges depend on each configured model's token pricing and output length.
+
+When the Rust PolyThink MCP server exposes `polythink_run_agent_batch` or `polythink_run_full_workflow`, and the user has explicitly authorized API use/cost, it may be used to run configured model calls or the complete workflow. The optional routing file is `.polythink/runtime.json`; provider credentials must be environment variables in the MCP server process.
 
 - Use one batch for the ten independent first-pass assessments when the configured roles/routes exist.
 - Use a one-task batch for each sequential specialist challenge or rebuttal, and for the Lead's response if the `lead` route is configured.

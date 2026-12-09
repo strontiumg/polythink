@@ -124,6 +124,7 @@ The server uses the current working directory as its workspace and stores state 
 - `polythink_resolve_exchange`
 - `polythink_finish_session`
 - `polythink_run_agent_batch` (requires optional `.polythink/runtime.json` provider routing)
+- `polythink_run_full_workflow` (runs the complete Lead + ten specialists + three blind judges + Meta-Evaluator sequence)
 
 The state machine rejects out-of-order transitions, enforces the original agent identity on rebuttals, and allows only one unresolved exchange at a time. The optional batch tool performs provider API calls for the explicit tasks the host submits. The host still owns the Lead's plan, debate sequence, agent prompt construction, tool permissions, and final synthesis.
 
@@ -139,7 +140,7 @@ export OPENAI_API_KEY="..."
 cargo run -p polythink-mcp
 ```
 
-Use `polythink_run_agent_batch` for independent assessments or for a single agent's challenge/rebuttal call. The host still owns the Lead's plan, debate order, and final synthesis. API requests are separately billed by each provider. Do not call this tool unless the user has authorized provider usage and cost.
+Use `polythink_run_agent_batch` for independent assessments or a single agent's challenge/rebuttal call. Use `polythink_run_full_workflow` to run the complete Lead → ten specialists → two rounds of individual debate → three blind judges → final Lead synthesis → Meta-Evaluator sequence. A two-round workflow makes approximately 97 model calls; actual spend depends on the selected models, token usage, and provider pricing. Both tools require `cost_authorized: true`, which must be supplied only after explicit user approval. The host still owns the Lead's plan, debate order, and final synthesis. API requests are separately billed by each provider. Do not call this tool unless the user has authorized provider usage and cost.
 
 ## MCP client setup
 

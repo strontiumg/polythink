@@ -171,9 +171,9 @@ The current API runner performs text-only, stateless requests and reconstructs l
 
 ## Rust Engine Preview 0.1.0
 
-PolyThink is beginning a hybrid Rust migration. The existing Markdown skill, 25 role cards, and platform adapters remain intact. The Rust workspace adds a typed debate state machine, SQLite persistence, a CLI, an MCP stdio server, asynchronous Anthropic/OpenAI-compatible provider clients, bounded agent-task scheduling, role-based model routing, and an optional provider-backed MCP batch tool.
+PolyThink is beginning a hybrid Rust migration. The existing Markdown skill, 25 role cards, and platform adapters remain intact. The Rust workspace adds a typed debate state machine, SQLite persistence, a CLI, an MCP stdio server, asynchronous Anthropic/OpenAI-compatible provider clients, bounded agent-task scheduling, role-based model routing, and an optional full Lead-versus-ten-specialist workflow through MCP.
 
-**Current scope:** the Rust preview can route explicit agent prompts to configured provider/model pairs and execute them with bounded concurrency. It does not yet implement the complete automatic Lead → ten debates → three blind judges → Evolution Council workflow. The host or caller still controls that higher-level sequence. Compatible hosts can use the optional MCP batch tool for independent role-routed model calls when `.polythink/runtime.json` and API environment variables are configured. V14 remains the supported full task-solving path during this migration.
+**Current scope:** the Rust preview can execute the task-solving loop through `polythink_run_full_workflow`: Lead Plan V0, ten independent assessments, alternative-plan synthesis, sequential one-to-one debates with same-agent rebuttals, three blind judges, final Lead synthesis, and Meta-Evaluator. The separate Evolution Council and benchmark-gated system promotion remain on the V14 Python baseline while the Rust migration continues.
 
 Build and test:
 

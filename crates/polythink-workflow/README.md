@@ -12,4 +12,4 @@ Runs the full task-solving sequence with the single fixed Lead:
 
 All provider requests are stateless; the runtime reconstructs logical continuity by passing the current task, plan, and relevant exchange transcript into each call. The workflow persists a partial session after each step through a caller-supplied checkpoint callback.
 
-A two-round run makes approximately 97 provider calls. API billing depends on the configured provider/model routes and output sizes. The caller must obtain explicit user authorization before running it.
+A two-round run makes approximately 97 provider calls. The MCP full-workflow tool requires a `cost_authorized: true` argument, which the host must set only after explicit user authorization. API billing depends on the configured provider/model routes and output sizes. The caller must obtain explicit user authorization before running it.
