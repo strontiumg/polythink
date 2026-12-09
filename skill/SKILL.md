@@ -80,6 +80,17 @@ This is a provider-neutral skill. The core protocol lives in this `SKILL.md` and
 
 Native agent files are adapters, not the source of truth. Preserve the same role instructions and debate protocol across platforms.
 
+### Rust MCP provider-backed batches (optional)
+
+When the Rust PolyThink MCP server exposes `polythink_run_agent_batch`, and the user has explicitly authorized API use/cost, it may be used to run configured model calls for agent IDs. The optional routing file is `.polythink/runtime.json`; provider credentials must be environment variables in the MCP server process.
+
+- Use one batch for the ten independent first-pass assessments when the configured roles/routes exist.
+- Use a one-task batch for each sequential specialist challenge or rebuttal, and for the Lead's response if the `lead` route is configured.
+- Use the returned text as model output, not verified fact. Apply the normal evidence, experiment, and blind-review requirements.
+- Record each response in the persistent PolyThink session using the MCP state tools.
+- Do not assume this MCP tool launches host-native agent sessions or retains provider conversation state; requests are stateless, and the caller must pass the needed context each time.
+- If the MCP runtime is not configured, use the native host subagent runtime. Never silently fall back to an unconfigured provider or invent model outputs.
+
 ## Operating modes
 
 - **FULL V14 (default):** ten independent assessments, alternative plan comparison, two full sequential Lead-versus-agent debate rounds, evidence/experiment register, three blind judges, final Lead synthesis, task Meta-Evaluation, and continuous light evolution logging.

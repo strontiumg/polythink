@@ -34,7 +34,7 @@ PolyThink skill + 25 Markdown role cards
 |---|---|---|
 | `polythink-core` | Task, plan, assessment and exchange types; legal state transitions | Implemented |
 | `polythink-memory` | Local SQLite persistence and workspace path checks | Implemented |
-| `polythink-mcp` | MCP tools for sessions and each Lead-agent exchange | Implemented; CI validation required |
+| `polythink-mcp` | MCP tools for sessions, debate state, and optional provider-backed agent batches | Implemented; CI validation required |
 | `polythink-cli` | Initialize state, create sessions, inspect sessions | Implemented |
 | Provider adapters | Async provider HTTP, model routing, retries and budgets | Planned |
 | Native host bridges | IDE-specific subagent launch and session continuation | Planned; existing adapters remain |
@@ -121,8 +121,23 @@ The server uses the current working directory as its workspace and stores state 
 - `polythink_record_agent_rebuttal`
 - `polythink_resolve_exchange`
 - `polythink_finish_session`
+- `polythink_run_agent_batch` (requires optional `.polythink/runtime.json` provider routing)
 
 The state machine rejects out-of-order transitions, enforces the original agent identity on rebuttals, and allows only one unresolved exchange at a time. The host still owns model calls, scheduling, tool permission, and final synthesis.
+
+The MCP server also exposes `polythink_run_agent_batch`. It is available when `.polythink/runtime.json` exists and validates successfully. Each task's `agent_id` selects the role's provider/model route. The MCP tool calls providers through `polythink-runtime` and returns per-agent completion, failure, or timeout records.
+
+Create a local runtime config by copying `crates/polythink-runtime/runtime.example.json` to `.polythink/runtime.json`. Set the referenced provider API keys in the MCP process environment; never put key values in JSON. Restart the MCP server after changing this file.
+
+Example environment setup before launching the MCP server:
+
+```bash
+export ANTHROPIC_API_KEY="..."
+export OPENAI_API_KEY="..."
+cargo run -p polythink-mcp
+```
+
+Use `polythink_run_agent_batch` for independent assessments or for a single agent's challenge/rebuttal call. The host still owns the Lead's plan, debate order, and final synthesis. API requests are separately billed by each provider. Do not call this tool unless the user has authorized provider usage and cost.
 
 ## MCP client setup
 

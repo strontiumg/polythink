@@ -10,6 +10,7 @@ For the complete development story, including the original V0 concept and the pr
 - Added async Anthropic Messages and OpenAI-compatible provider clients with redirect, credential, size, timeout, and endpoint validation.
 - Added bounded agent-task scheduling with per-agent cancellation, timeout outcomes, and roster-order result preservation.
 - Added role-based model routing that dispatches each configured agent prompt to its selected provider/model pair.
+- Exposed optional provider-backed agent batches through the Rust MCP server when `.polythink/runtime.json` is configured.
 - Added typed Lead-agent debate state, SQLite persistence, a CLI, and an MCP stdio server.
 - Added Rust CI checks for formatting, tests, Clippy, and release builds.
 - Adopted the MIT License for the repository.

@@ -32,3 +32,10 @@ Example host configuration:
 ```
 
 MCP is a control-plane integration in Preview 0.1.0. It persists and validates workflow state; it does not yet call model providers or start host-native subagents.
+
+
+## Optional provider-backed batch tool
+
+To enable `polythink_run_agent_batch`, copy `crates/polythink-runtime/runtime.example.json` to `.polythink/runtime.json`, edit model IDs, and set provider API keys in the MCP process environment. The MCP server reads this config at startup. Without it, the session and debate-state tools remain available; the provider-backed batch tool reports that it is not configured.
+
+Do not put API-key values in the runtime JSON. Each configured model call incurs provider API charges. The host must authorize those calls and still controls the full Lead/debate workflow.

@@ -38,6 +38,6 @@
     "version": "0.1.0",
     "status": "preview",
     "architecture": "hybrid-rust-core-with-existing-v14-skill-and-adapters",
-    "provider_orchestration": "async-provider-clients-role-routing-and-bounded-agent-batch-preview; full-task-workflow-not-yet-ported"
+    "provider_orchestration": "async-provider-clients-role-routing-bounded-batches-and-optional-mcp-tool-preview; full-task-workflow-not-yet-ported"
   }
 }
