@@ -804,8 +804,14 @@ impl EvolutionStore {
         if !human_approved {
             return Err(EvolutionError::PromotionBlocked("explicit human approval is required".into()));
         }
-        if !report.eligible_for_human_approval {
-            return Err(EvolutionError::PromotionBlocked("paired benchmark gates have not all passed".into()));
+        if !report.eligible_for_human_approval
+            || !report.blockers.is_empty()
+            || report.gates.is_empty()
+            || report.gates.values().any(|passed| !passed)
+        {
+            return Err(EvolutionError::PromotionBlocked(
+                "paired benchmark gates are incomplete, failed, or contain blockers".into()
+            ));
         }
         let proposal = self.load_proposal(proposal_id)?;
         if proposal.recommendation != EvolutionRecommendation::TestCandidate {
@@ -1103,7 +1109,20 @@ mod tests {
             baseline: Default::default(),
             candidate: Default::default(),
             deltas: Default::default(),
-            gates: Default::default(),
+            gates: [
+                "holdout_quality_or_cost",
+                "regression_quality",
+                "critical_errors",
+                "overall_success_rate",
+                "mean_cost",
+                "median_latency",
+                "paired_configuration",
+                "independent_evaluator",
+                "adversarial_review",
+                "tests",
+                "security_review",
+                "evidence_references",
+            ].into_iter().map(|key| (key.to_owned(), true)).collect(),
             blockers: vec![],
             eligible_for_human_approval: true,
             note: "Approval required".into(),

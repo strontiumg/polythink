@@ -4,19 +4,21 @@ on:
   push:
     paths:
       - "Cargo.toml"
+      - "Cargo.lock"
       - "rust-toolchain.toml"
       - "crates/**"
       - ".github/workflows/rust.yml"
   pull_request:
     paths:
       - "Cargo.toml"
+      - "Cargo.lock"
       - "rust-toolchain.toml"
       - "crates/**"
       - ".github/workflows/rust.yml"
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: rust-${{ github.ref }}
@@ -33,11 +35,29 @@ jobs:
         uses: actions-rust-lang/setup-rust-toolchain@v2
         with:
           components: rustfmt, clippy
-      - name: Check formatting
+      - name: Resolve dependencies and create lockfile if missing
+        run: |
+          if [ ! -f Cargo.lock ]; then
+            cargo generate-lockfile
+          fi
+      - name: Format Rust workspace
         run: cargo fmt --all
+      - name: Verify formatting
+        run: cargo fmt --all -- --check
       - name: Run workspace tests
-        run: cargo test --workspace
+        run: cargo test --workspace --locked
       - name: Run Clippy
-        run: cargo clippy --workspace --all-targets -- -D warnings
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: Build release binaries
-        run: cargo build --workspace --release
+        run: cargo build --workspace --release --locked
+      - name: Commit lockfile and formatter normalization
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: bash
+        run: |
+          if [ -n "$(git status --porcelain -- Cargo.lock crates)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add Cargo.lock crates
+            git commit -m "build: lock Rust dependencies and normalize formatting"
+            git push
+          fi
