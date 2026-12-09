@@ -1,0 +1,19 @@
+[package]
+name = "polythink-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Command-line interface for the PolyThink Rust engine"
+
+[[bin]]
+name = "polythink"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+clap.workspace = true
+polythink-core.workspace = true
+polythink-memory.workspace = true
+serde_json.workspace = true
