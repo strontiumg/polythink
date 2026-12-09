@@ -1,0 +1,17 @@
+{
+  "base_version": "14.0.0",
+  "candidate_version": "12.1.0",
+  "proposal_id": "EV-YYYYMMDD-001",
+  "changes": [
+    {
+      "path": "agents/pt-research-evidence.md",
+      "reason": "State the smallest measurable reason for this change.",
+      "base_sha256": "SHA256_OF_CURRENT_TARGET_FILE"
+    }
+  ],
+  "required_tests": [
+    "python3 -m unittest discover -s tests -v",
+    "paired core/holdout/regression benchmark comparison"
+  ],
+  "rollback_reason": "Describe what failure or regression requires rollback."
+}

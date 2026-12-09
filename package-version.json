@@ -1,0 +1,36 @@
+{
+  "version": "14.0.0",
+  "release_channel": "universal-cross-platform",
+  "self_modification": "candidate-only; explicit human promotion required",
+  "platforms": [
+    "claude-code",
+    "codex",
+    "antigravity",
+    "gemini-cli",
+    "github-copilot",
+    "opencode",
+    "cursor",
+    "grok-build",
+    "generic-agent-skills",
+    "manual-chat-apps"
+  ],
+  "provider_runtime": "provider-neutral-stateless-api",
+  "api_protocols": [
+    "anthropic_messages",
+    "openai_chat_completions"
+  ],
+  "provider_examples": [
+    "openai",
+    "anthropic",
+    "xai",
+    "openrouter",
+    "gemini",
+    "mistral",
+    "ollama-local",
+    "custom-openai-compatible-endpoints"
+  ],
+  "name": "PolyThink",
+  "display_name": "PolyThink Universal",
+  "codename": "PolyThink",
+  "tagline": "Many perspectives. One stronger decision."
+}

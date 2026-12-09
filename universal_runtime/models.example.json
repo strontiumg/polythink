@@ -1,0 +1,80 @@
+{
+  "timeout_seconds": 180,
+  "providers": {
+    "openai": {
+      "protocol": "openai_chat_completions",
+      "base_url": "https://api.openai.com/v1",
+      "api_key_env": "OPENAI_API_KEY"
+    },
+    "anthropic": {
+      "protocol": "anthropic_messages",
+      "base_url": "https://api.anthropic.com",
+      "api_key_env": "ANTHROPIC_API_KEY",
+      "anthropic_version": "2023-06-01"
+    },
+    "xai": {
+      "protocol": "openai_chat_completions",
+      "base_url": "https://api.x.ai/v1",
+      "api_key_env": "XAI_API_KEY"
+    },
+    "openrouter": {
+      "protocol": "openai_chat_completions",
+      "base_url": "https://openrouter.ai/api/v1",
+      "api_key_env": "OPENROUTER_API_KEY"
+    },
+    "gemini": {
+      "protocol": "openai_chat_completions",
+      "base_url": "https://generativelanguage.googleapis.com/v1beta/openai",
+      "api_key_env": "GEMINI_API_KEY",
+      "extra_body": {
+        "reasoning_effort": "high"
+      }
+    },
+    "mistral": {
+      "protocol": "openai_chat_completions",
+      "base_url": "https://api.mistral.ai/openai/v1",
+      "api_key_env": "MISTRAL_API_KEY"
+    },
+    "ollama_local": {
+      "protocol": "openai_chat_completions",
+      "base_url": "http://localhost:11434/v1",
+      "auth": "none"
+    }
+  },
+  "routing": {
+    "lead": {
+      "provider": "anthropic",
+      "model": "YOUR_CLAUDE_API_MODEL"
+    },
+    "default_agent": {
+      "provider": "openai",
+      "model": "YOUR_OPENAI_API_MODEL"
+    },
+    "roles": {
+      "pt-systems-architect": {
+        "provider": "openai",
+        "model": "YOUR_OPENAI_API_MODEL"
+      },
+      "pt-research-evidence": {
+        "provider": "xai",
+        "model": "YOUR_GROK_API_MODEL"
+      },
+      "pt-quantitative-analyst": {
+        "provider": "openai",
+        "model": "YOUR_REASONING_MODEL"
+      },
+      "pt-red-team": {
+        "provider": "anthropic",
+        "model": "YOUR_CLAUDE_API_MODEL"
+      },
+      "pt-domain-specialist": {
+        "provider": "gemini",
+        "model": "YOUR_GEMINI_MODEL"
+      },
+      "pt-simplicity-optimizer": {
+        "provider": "mistral",
+        "model": "YOUR_MISTRAL_MODEL"
+      }
+    }
+  }
+}

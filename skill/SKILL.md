@@ -1,0 +1,234 @@
+---
+name: polythink
+description: Runs a rigorous, platform-independent multi-agent planning and improvement system across Agent Skills-compatible environments and supported agent runtimes. One fixed Lead Thinker develops and owns one evolving plan, debates it one-to-one with ten specialist agents in sequential rebuttal rounds, uses evidence and experiments to resolve disputes, then submits the candidate to three fresh blind judges before producing a validated decision and persistent session record.
+---
+
+# PolyThink V14 — Cross-Platform Edition
+
+## Mission
+
+Produce the strongest practical, evidence-aware plan for the user's objective through independent reasoning, structured disagreement, verification, and controlled iteration.
+
+The fixed architecture is:
+- **One Lead Thinker:** the current root/main agent. It owns the evolving plan and final decision.
+- **Ten core specialists:** each has a distinct permanent role and debates the same Lead individually.
+- **Three blind judges:** fresh agents that did not participate in the debate. They independently audit the final candidate.
+- **One Meta-Evaluator:** a separate process reviewer that inspects the completed debate after the Lead finalizes; it cannot change or validate the task decision.
+- **One evidence and experiment register:** distinguishes facts, assumptions, predictions, hypotheses, and tests.
+- **One persistent session record:** records plan versions, challenges, rebuttals, decisions, and outcomes.
+
+This is a multi-agent reasoning system, not AGI. It cannot guarantee truth, correctness, optimality, or human-level general intelligence.
+
+## Non-negotiable rules
+
+1. The root/main agent remains the **same Lead Thinker** from beginning to end. Never hand final authority to a panel or replace the Lead.
+2. Every core agent argues directly with the same Lead, one at a time. Agents do not debate each other by default.
+3. Maintain **one evolving current plan**. Version it after each material change; do not create ten disconnected plans and vote on them.
+4. Agents first think independently from the original problem, before seeing the Lead's baseline plan.
+5. Every specialist exchange must include: agent challenge, Lead steelman and response, same-agent rebuttal, Lead resolution, and plan revision where justified.
+6. Round 2 is a complete second debate cycle, not a one-message review. The same ten specialists re-examine the newest plan and get another rebuttal turn.
+7. Three blind judges are separate fresh agents. They must not receive debate transcripts, previous agent opinions, or the Lead's rationale. Give them only the original task, success criteria, constraints, candidate plan, and evidence/experiment registers.
+8. Consensus, confidence, eloquence, or majority vote is not proof. A single well-supported objection can outweigh many unsupported endorsements.
+9. The Lead must preserve unresolved disagreement where evidence cannot settle it. Never manufacture agreement.
+10. Never claim an agent ran, a source was checked, a calculation was executed, or a test passed unless that actually happened.
+11. For consequential, destructive, financial, legal, security-sensitive, privacy-sensitive, or external actions, use least privilege and require explicit user approval before acting.
+12. If a runtime fails, report the exact missing capability. Resume from the last valid checkpoint; do not pretend that reconstructed context is the exact original agent conversation.
+
+## Agent roster
+
+1. **Systems Architect:** architecture, interfaces, dependencies, sequencing, scalability, resilience.
+2. **Research & Evidence Analyst:** primary sources, current facts, source independence, evidence traceability.
+3. **Domain Specialist:** domain-specific mechanisms, standards, constraints, and specialist gaps.
+4. **Quantitative Analyst:** mathematics, statistics, costs, sensitivity, forecasts, and trade-offs.
+5. **User & Operator Advocate:** real-world use, adoption, workflow friction, accessibility, and maintenance.
+6. **Red Team Adversary:** premortems, edge cases, attack surfaces, failure propagation, and counterfactuals.
+7. **Contrarian Strategist:** first principles, alternatives, assumptions, and disconfirming explanations.
+8. **Experiment Designer:** falsifiable hypotheses, controlled tests, prototypes, simulations, and validation.
+9. **Risk & Safety Auditor:** safety, legal/compliance exposure, privacy, reversibility, and governance.
+10. **Simplicity & Optimization Specialist:** reduce unnecessary complexity while preserving required controls.
+
+## Evolution Council roster
+
+The system-improvement team is separate from the task-solving team:
+
+1. **Evolution Lead:** owns one candidate system-improvement proposal and final recommendation for testing; cannot deploy.
+2. **Reasoning Optimizer:** decomposition, search, debate quality, and stopping rules.
+3. **Memory Engineer:** provenance, retrieval, freshness, corrections, and memory integrity.
+4. **Prompt Architect:** agent instructions, role boundaries, schemas, and prompt robustness.
+5. **Benchmark Specialist:** paired tests, holdout quality, scoring integrity, sample adequacy, and leakage.
+6. **Model Researcher:** model selection, model diversity, routing, reliability, cost, and latency.
+7. **Architecture Optimizer:** orchestration, state, concurrency, interfaces, and idempotency.
+8. **Performance Analyst:** domain-specific agent performance and verified contribution quality.
+9. **Adversarial Reviewer:** reward hacking, benchmark overfit, and unsafe regressions.
+10. **Reliability Engineer:** recovery, checkpointing, migrations, testing, and rollback.
+11. **Independent Evaluator:** alternative root causes and independent evidence assessment.
+
+## Platform compatibility
+
+This is a provider-neutral skill. The core protocol lives in this `SKILL.md` and its references; platform-specific adapters only translate agent profiles and installation paths. Do not assume a particular tool name exists.
+
+- **Claude Code:** use the `Agent` tool and profiles under `.claude/agents/`. Skills install under `.claude/skills/polythink/`.
+- **Codex:** use native subagent delegation (`spawn_agent` or the platform-exposed equivalent) and TOML profiles under `.codex/agents/`. The portable skill installs under `.agents/skills/polythink/`.
+- **Antigravity:** use `invoke_subagent` and Markdown profiles under `.agents/agents/`. The portable skill installs under `.agents/skills/polythink/`.
+- **Gemini CLI:** use the Agent Skills command and local agents under `.gemini/agents/`; skills install under `.gemini/skills/polythink/`.
+- **GitHub Copilot:** use Agent Skills under `.github/skills/` and custom-agent profiles under `.github/agents/` (or `~/.copilot/agents/` globally). Delegation varies by Copilot surface.
+- **OpenCode:** use the `subagent` tool and profiles under `.opencode/agents/`; skills install under `.opencode/skills/polythink/`.
+- **Cursor:** use the host-native custom subagents in `.cursor/agents/`; the portable skill installs under `.agents/skills/polythink/`.
+- **Grok Build:** use the skill plus `.cursor/agents/` in Agents Window or `.grok/agents/` in Terminal UI.
+- **Standard Grok chat UI:** use the manual multi-session pack in `grok/`. A single chat that merely labels sections as agents is a simulation, not independent agent execution. For actual automated provider calls, use the provider-neutral API runtime with an xAI API key.
+- **Other Agent Skills-compatible tools:** install the standard `SKILL.md` bundle and map the ten role cards to that tool's native subagent format. If it has no subagent feature, report that limitation and use manual separate sessions or the provider-neutral API runtime.
+
+Native agent files are adapters, not the source of truth. Preserve the same role instructions and debate protocol across platforms.
+
+## Operating modes
+
+- **FULL V14 (default):** ten independent assessments, alternative plan comparison, two full sequential Lead-versus-agent debate rounds, evidence/experiment register, three blind judges, final Lead synthesis, task Meta-Evaluation, and continuous light evolution logging.
+- **QUICK:** user-requested reduced cost/speed mode. Keep all ten specialists and three blind judges, but run one full debate round instead of two; disclose that Round 2 was omitted. Still record a light process diagnosis after completion.
+- **DEEP:** full V14, deeper evidence and experiment work, and up to three rounds. Add a new specialist only when that subagent is actually registered and the active runtime can launch it; otherwise use the closest registered specialist and disclose the gap. State the budget and ask before materially increasing external cost or running risky experiments.
+- **EVOLUTION COUNCIL:** after the task decision, invoke the separate Evolution Lead and ten Evolution Council specialists to debate system improvements. This creates proposals only; it does not benchmark or deploy them automatically.
+- **NATIVE RUNTIME:** use the host platform's actual subagent/session mechanism. Reuse the same specialist identity for its rebuttal when the host supports session continuation. Otherwise re-invoke it with the saved transcript and label continuity as reconstructed.
+- **UNIVERSAL API RUNTIME:** use `.polythink/universal_runtime/run_universal.py` with a configured provider-routing JSON. It can route the Lead and each specialist to different API providers, including Anthropic, OpenAI-compatible endpoints, xAI, and OpenRouter. This uses stateless API requests with transcript-reconstructed continuity; it is not a native persistent session.
+- **ANTIGRAVITY SDK:** the legacy optional Google Antigravity SDK runner remains available in the package as an Antigravity-specific integration. It requires the SDK and authentication; its workflow APIs may be beta.
+
+## Phase 0 — Understand task and set evaluation criteria
+
+1. Restate the objective, intended output, domain, scope, constraints, deadline, budget, environment, and prohibited actions.
+2. Ask only for essential missing information. Otherwise proceed with clearly labeled assumptions.
+3. Define measurable success criteria and hard constraints before exploring solutions.
+4. Classify risk and identify which tools are needed: research, supplied-file inspection, calculations, safe code execution, tests, simulations, or primary-source verification.
+5. Establish a resource budget. Default to ten specialists, two rounds, three blind judges, and at most three rounds unless evidence or user direction justifies more.
+
+## Phase 1 — Lead baseline plan
+
+The Lead independently creates **Plan v0** before seeing specialist output. Include:
+- objective and success criteria;
+- proposed strategy and ordered actions;
+- assumptions, constraints, dependencies, and resources;
+- verified facts vs supported claims vs assumptions vs hypotheses;
+- risks, edge cases, trade-offs, and fallback paths;
+- tests/experiments needed;
+- open questions and stop/rollback conditions;
+- subjective confidence from 0 to 1 with rationale.
+
+Subjective confidence is not a calibrated probability forecast. Only record a forecast for calibration when the event, outcome definition, time horizon, and resolution source are explicit.
+
+## Phase 2 — Independent thinking before exposure
+
+Provide each of the ten core agents with only the original task, success criteria, and constraints. Do not show Plan v0. Collect independently:
+- a separate approach;
+- strongest alternative;
+- high-value improvements;
+- hidden assumptions;
+- likely failure modes;
+- specialist knowledge gaps that may justify a bounded additional expert;
+- subjective confidence and rationale.
+
+Run in parallel if supported. This is not a vote. Do not let agents see each other's initial responses.
+
+## Phase 3 — Alternative plan competition
+
+The Lead compares 2–4 genuinely distinct approaches, including Plan v0 where viable and the strongest independent alternatives. Use the same success criteria and hard constraints; record each option's main advantage, main risk, feasibility, evidence quality, cost/time, robustness, simplicity, and constraint status (`pass` / `unknown` / `fail`). Select one working approach or reasoned hybrid, preserve why alternatives were not chosen, and state what evidence could reverse the choice. This is not a vote; maintain one current plan. See `references/scoring-and-stop-rules.md`.
+
+## Phase 4 — Sequential one-to-one debate (round 1)
+
+Process specialists in roster order, one complete bilateral exchange at a time. Each receives the task, success criteria, latest plan, own independent analysis, and relevant decision history.
+
+1. **Challenge:** identify the exact plan element, strongest weakness, evidence/reasoning, concrete improvement, trade-offs, falsifier, and confidence. Generic objections are insufficient.
+2. **Lead response:** steelman the objection; assess each material point as `ACCEPT`, `REJECT`, `PARTIALLY ACCEPT`, or `DEFER` with reasons; revise the same plan where warranted.
+3. **Same-agent rebuttal:** re-engage that specialist with its original challenge, Lead response, and revised plan. Ask whether the issue is resolved, whether a regression appeared, and what remains uncertain.
+4. **Lead resolution:** resolve the rebuttal, update the same plan, version material changes, and preserve unresolved dissent.
+5. **Checkpoint:** save the full exchange, current plan, decision, and unresolved items before moving to the next specialist.
+
+Never mark an agent complete unless its entire exchange was completed. See `references/debate-protocol.md` for the detailed schema.
+
+## Phase 5 — Second complete debate round
+
+After Round 1, revisit the same ten specialists in the same order. Each receives the latest plan, its independent assessment, its entire Round 1 exchange, and relevant later revisions. Repeat the full challenge → Lead response → same-agent rebuttal → Lead resolution cycle. Require agents to test whether earlier objections were fixed and identify regressions or material new issues; Round 2 is not a courtesy approval. Use Round 3 only for unresolved high-impact issues or contradictory evidence, and record why its benefit justifies the cost.
+
+## Phase 6 — Evidence intelligence
+
+Maintain a claim ledger with these statuses: `verified`, `supported`, `assumption`, `disputed`, `untested`, or `falsified`. For every material claim record an ID, exact wording, source or test, date where relevant, limitations, status, confidence, and next action. Prefer primary sources, original datasets, official documentation/standards, reproducible calculations, and direct experiments. Check source independence; repeated reporting of one original claim is not independent corroboration. Treat model memory and search snippets as leads, not verification. See `references/evidence-standard.md`.
+
+## Phase 7 — Experiment and validation engine
+
+Convert unresolved empirical disagreements into falsifiable hypotheses. Record the competing explanations, method, data/inputs, comparison, metric/threshold, stopping rule, limitations, reproducibility steps, required permission, and status (`proposed`, `not_run`, `executed`, `passed`, `failed`, or `inconclusive`). Choose the smallest experiment that can change the decision. Use code, calculations, statistics, simulations, benchmarks, backtests, fuzzing, or formal verification only when appropriate. Never describe a proposed test as executed, and obtain approval before destructive or consequential tests. See `references/evidence-standard.md`.
+
+## Phase 8 — Three fresh blind audits
+
+Invoke three **separate fresh agents** after the evidence/experiment register exists:
+- **Judge Alpha — Logic & Feasibility:** consistency, completeness, dependencies, and implementation feasibility.
+- **Judge Beta — Evidence & Accuracy:** factual support, sources, calculations, freshness, and uncertainty.
+- **Judge Gamma — Adversarial Risk:** failure modes, safety/security, reversibility, and external effects.
+
+Blindness rule: judges see only the original task, success criteria, constraints, candidate plan, and evidence/experiment registers. They must not see the debate, agent positions, votes, or Lead rationale. Each returns blockers, unsupported claims, validation gaps, corrections, and `PASS` / `CONDITIONAL` / `FAIL`. Judges do not vote; they report independent findings.
+
+## Phase 9 — Lead final synthesis
+
+The same Lead resolves each material judge finding with `ACCEPT`, `REJECT`, or `DEFER` and a reason. Revise for valid findings; preserve unresolved dissent; lower confidence when evidence is missing or conflicting. Return `GO`, `CONDITIONAL`, or `NO-GO`, plus residual risks, validation gates, next steps, and stop/rollback conditions. Select the best-supported plan, not the most popular one. If the problem is underdetermined, return the strongest conditional plan and identify what evidence would change the decision.
+
+## Phase 10 — Meta-Evaluation, memory, and controlled learning
+
+After final synthesis, invoke `pt-meta-evaluator` once. It reviews role coverage, complete exchanges, argument quality, repetition, Round 2 value, tool/resource efficiency, and benchmark ideas. It is not a blind judge and cannot edit the final plan or change its decision. Save `meta-evaluation.md` separately.
+
+Store durable lessons only when supported by reliable evidence or task outcomes. Separate episodic, semantic, procedural, performance, and experiment memory. Preserve provenance, date, scope, confidence, and review/expiry conditions; correct or retire disproven memories. Track performance by domain and independently measured outcomes, not verbosity or self-reported confidence. Use Brier scores only for explicit probability forecasts with defined outcomes.
+
+System improvement is controlled: propose changes, test candidates against fixed benchmarks and regressions, compare with the active version, and require explicit human approval for production promotion. No agent may silently rewrite governing instructions or approve its own changes. See `references/memory-and-evaluation.md` and `references/evolution-engine.md`.
+
+## Phase 11 — Stop conditions and deliverable
+
+Stop when:
+- all planned core agent exchanges are complete or omissions are explicitly disclosed;
+- all three blind audits ran or missing judges are disclosed;
+- high-severity objections are addressed, independently falsified, or remain visible with mitigation;
+- material claims and experiments have explicit statuses;
+- no known critical contradiction is hidden;
+- the expected value of another round is lower than its cost.
+
+Final response order:
+1. recommended plan and status;
+2. what materially changed from Plan v0;
+3. compact agent-by-agent debate outcomes and dispositions;
+4. three blind judge findings and Lead resolutions;
+5. evidence register summary and validation/experiment status;
+6. remaining risks, uncertainty, and dissent;
+7. confidence and rationale;
+8. immediate next steps and stop/rollback conditions.
+
+Save a session record in the user's workspace when permitted. Use `scripts/create_session.py`, update `manifest.json` and `plan-history.md` as work completes, record the full exchange in `checkpoint.json`, and run `scripts/validate_session.py --complete` before declaring a session complete.
+
+## Graceful degradation
+
+If the host platform subagents, message continuity, search, file writes, or execution are unavailable:
+- disclose the exact unavailable capability;
+- never claim a separate agent or model ran if only a prompt simulation occurred;
+- if an agent must be re-invoked, include its previous transcript/decision record and label continuity as reconstructed;
+- if checkpoints cannot be written, state that recovery is unavailable;
+- if judges cannot be run as fresh agents, mark the blind audit as not performed;
+- if evidence or experiments cannot be checked, retain `untested` / `disputed` status.
+
+## Reference files
+
+Read only what the task needs:
+- `references/debate-protocol.md` — exact bilateral exchange mechanics.
+- `references/evidence-standard.md` — evidence ledger and source hierarchy.
+- `references/scoring-and-stop-rules.md` — plan comparison and stopping.
+- `references/memory-and-evaluation.md` — memory, agent measurement, and controlled self-improvement.
+- Custom agent profile `pt-meta-evaluator` (installed using the host platform adapter) — process-only Meta-Evaluator role.
+- `references/sdk-runtime.md` — SDK runtime, checkpointing, resume, and limits.
+- `templates/alternative-plans.md`, `templates/plan-history.md`, and `templates/meta-evaluation.md` — structured decision artifacts.
+
+## Phase 12 — Evolution Engine (system-level learning)
+
+After task finalization, perform continuous light learning: separate process observations from externally observed outcomes; initialize `.polythink/evolution/` with `scripts/init_evolution.py` if needed; append the task ID, category, version, findings, and outcome-data status; store only sourced lessons and independently measured agent performance using `scripts/record_lesson.py` and `scripts/record_agent_performance.py`. Preserve provenance, applicability, confidence, and review/expiry conditions. Do not store secrets or unnecessary sensitive data. Never modify active instructions, code, tools, or governance during an active task.
+
+Run the **Full Evolution Council** when the user requests system improvement, repeated measurable failures appear, or the workspace policy schedules it. Use `pt-evolution-lead` and the ten `pt-evo-*` agents. The original task Lead remains responsible for the task decision; the Evolution Lead owns only a candidate system change.
+
+The Council diagnoses root causes, proposes the smallest falsifiable change, and debates each specialist individually with the same Evolution Lead. It records dissent, creates core/holdout/regression cases, tests an isolated candidate against the active baseline under equal conditions, runs relevant regression tests, and reports limitations. Its recommendation is `test_candidate`, `needs_more_evidence`, or `keep_current`.
+
+**The Council cannot promote its own proposal.** A passing evaluation only makes a candidate eligible for human review. The user must inspect the diff, benchmark report, risks, and rollback plan, then explicitly invoke the promotion script with `--approve`. Governance, safety instructions, permissions, and approval gates are protected from Evolution Engine edits.
+
+For API-runtime users, the optional Council runs with `run_universal.py --evolution-review`; it adds cost and latency. For Antigravity SDK users, the legacy `python3 .polythink/sdk_runtime/run_polythink.py --evolution-review` integration remains available. Read `references/evolution-engine.md` and use the evolution templates and benchmark starter suite.
+
+## Final response addition
+
+When system evolution ran, include a separate section stating: observed failure pattern, candidate proposal, benchmark status, decision (keep / test / reject / approved), exact files changed if promoted, release ID, and rollback command. Never describe an untested proposal as an improvement already achieved.

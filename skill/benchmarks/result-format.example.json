@@ -1,0 +1,21 @@
+{
+  "suite_id": "polythink-general-v1",
+  "dataset_id": "polythink-general-v1-core-holdout-regression",
+  "system_version": "14.0.0",
+  "model_and_tool_config": "Record exact model IDs, tool versions, context budget, and settings here.",
+  "rubric_version": "independent-rubric-1.0",
+  "evaluator_blinded": true,
+  "cases": [
+    {
+      "case_id": "core-research-01",
+      "split": "core",
+      "task_type": "research",
+      "success": true,
+      "quality_score": 85,
+      "critical_errors": 0,
+      "unsupported_claims": 1,
+      "cost_usd": 0.12,
+      "latency_seconds": 80
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "record_id": "",
+  "recorded_at_utc": "",
+  "record_type": "observation",
+  "source_session_id": "",
+  "source_artifacts": [],
+  "task_category": "",
+  "scope": "",
+  "statement": "",
+  "evidence_status": "unverified",
+  "confidence": 0.0,
+  "observed_outcome": "unknown",
+  "measured_metrics": {},
+  "limitations": [],
+  "applicable_domains": [],
+  "review_after": null,
+  "supersedes": [],
+  "contradicted_by": []
+}
