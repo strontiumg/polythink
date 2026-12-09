@@ -1456,14 +1456,21 @@ mod tests {
         let run = sample_run(temp.path());
         store.save_run(&run).unwrap();
 
-        let manifest_path = store.root()
-            .join("candidates/EV-test-001/manifest.json");
+        let manifest_path = store.root().join("candidates/EV-test-001/manifest.json");
         let mut manifest: serde_json::Value =
             serde_json::from_slice(&fs::read(&manifest_path).unwrap()).unwrap();
         manifest["changes"][0]["candidate_sha256"] = serde_json::json!("tampered");
-        fs::write(&manifest_path, serde_json::to_vec_pretty(&manifest).unwrap()).unwrap();
+        fs::write(
+            &manifest_path,
+            serde_json::to_vec_pretty(&manifest).unwrap(),
+        )
+        .unwrap();
 
-        assert!(store.promote_candidate("EV-test-001", &passing_report(), true).is_err());
+        assert!(
+            store
+                .promote_candidate("EV-test-001", &passing_report(), true)
+                .is_err()
+        );
     }
 
     #[test]
