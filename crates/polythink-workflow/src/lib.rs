@@ -44,7 +44,6 @@ const META_EVALUATOR: AgentCard = AgentCard {
     content: include_str!("../../../agents/pt-meta-evaluator.md"),
 };
 
-const MAX_AGENT_OUTPUT_TOKENS: u32 = 6_000;
 const DEFAULT_TEMPERATURE: f64 = 0.2;
 
 #[derive(Debug, Clone, Deserialize)]
@@ -537,12 +536,6 @@ fn parse_lead_resolution(input: &str) -> Result<LeadResolution, WorkflowError> {
     Ok(value)
 }
 
-fn checkpoint(
-    session: &Session,
-    callback: &mut impl FnMut(&Session) -> Result<(), String>,
-) -> Result<(), WorkflowError> {
-    callback(session).map_err(WorkflowError::Checkpoint)
-}
 
 #[cfg(test)]
 mod tests {
