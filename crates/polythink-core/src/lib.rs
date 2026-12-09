@@ -59,6 +59,13 @@ pub struct IndependentAssessment {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct BlindAudit {
+    pub judge_id: String,
+    pub content: String,
+    pub created_at_unix_ms: u128,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct DebateExchange {
     pub id: String,
     pub round: u8,
@@ -82,8 +89,14 @@ pub struct Session {
     pub updated_at_unix_ms: u128,
     pub current_plan: Option<PlanVersion>,
     pub plan_history: Vec<PlanVersion>,
+    #[serde(default)]
     pub independent_assessments: Vec<IndependentAssessment>,
+    #[serde(default)]
     pub exchanges: Vec<DebateExchange>,
+    #[serde(default)]
+    pub blind_audits: Vec<BlindAudit>,
+    #[serde(default)]
+    pub meta_evaluation: Option<String>,
 }
 
 #[derive(Debug, Error)]
@@ -111,6 +124,8 @@ impl Session {
             plan_history: Vec::new(),
             independent_assessments: Vec::new(),
             exchanges: Vec::new(),
+            blind_audits: Vec::new(),
+            meta_evaluation: None,
         }
     }
 
@@ -127,6 +142,33 @@ impl Session {
         self.plan_history.push(plan);
         self.touch();
         Ok(0)
+    }
+
+    /// Record a material Lead plan revision outside an active agent exchange.
+    /// This is used after alternative-plan synthesis and final blind-judge review.
+    pub fn revise_plan(&mut self, content: impl Into<String>) -> Result<u32, CoreError> {
+        if self.status == SessionStatus::Completed {
+            return Err(CoreError::InvalidTransition("completed sessions cannot revise the plan"));
+        }
+        if self.exchanges.last().is_some_and(|exchange| exchange.stage != ExchangeStage::Resolved) {
+            return Err(CoreError::InvalidTransition("resolve the active exchange before revising the plan"));
+        }
+        let current = self.current_plan.as_ref()
+            .ok_or(CoreError::InvalidTransition("set the initial plan before revising it"))?;
+        let content = non_empty(content.into(), "revised plan")?;
+        if content == current.content {
+            return Ok(current.version);
+        }
+        let version = current.version + 1;
+        let plan = PlanVersion {
+            version,
+            content,
+            created_at_unix_ms: now_ms(),
+        };
+        self.current_plan = Some(plan.clone());
+        self.plan_history.push(plan);
+        self.touch();
+        Ok(version)
     }
 
     pub fn add_independent_assessment(
@@ -267,6 +309,53 @@ impl Session {
         Ok(next_version)
     }
 
+    /// Store a blind judge report. The caller must provide the judge's isolated
+    /// review content; this method only validates ordering and uniqueness.
+    pub fn add_blind_audit(
+        &mut self,
+        judge_id: impl Into<String>,
+        content: impl Into<String>,
+    ) -> Result<(), CoreError> {
+        if self.current_plan.is_none() {
+            return Err(CoreError::InvalidTransition("a plan is required before blind review"));
+        }
+        if self.exchanges.iter().any(|exchange| exchange.stage != ExchangeStage::Resolved) {
+            return Err(CoreError::InvalidTransition("all debate exchanges must be resolved before blind review"));
+        }
+        if self.meta_evaluation.is_some() {
+            return Err(CoreError::InvalidTransition("blind reviews cannot be added after meta-evaluation"));
+        }
+        if self.blind_audits.len() >= 3 {
+            return Err(CoreError::InvalidTransition("exactly three blind judge reports are supported"));
+        }
+        let judge_id = non_empty(judge_id.into(), "judge id")?;
+        let content = non_empty(content.into(), "blind audit content")?;
+        if self.blind_audits.iter().any(|audit| audit.judge_id == judge_id) {
+            return Err(CoreError::InvalidInput(format!("judge {judge_id} already submitted an audit")));
+        }
+        self.blind_audits.push(BlindAudit {
+            judge_id,
+            content,
+            created_at_unix_ms: now_ms(),
+        });
+        self.touch();
+        Ok(())
+    }
+
+    /// Record process-only evaluation after all three blind audits are present.
+    pub fn set_meta_evaluation(&mut self, content: impl Into<String>) -> Result<(), CoreError> {
+        if self.status == SessionStatus::Completed {
+            return Err(CoreError::InvalidTransition("completed sessions cannot accept meta-evaluation"));
+        }
+        if self.blind_audits.len() != 3 {
+            return Err(CoreError::InvalidTransition("three blind judge reports are required before meta-evaluation"));
+        }
+        let content = non_empty(content.into(), "meta-evaluation")?;
+        self.meta_evaluation = Some(content);
+        self.touch();
+        Ok(())
+    }
+
     pub fn finish(&mut self) -> Result<(), CoreError> {
         if self.current_plan.is_none() {
             return Err(CoreError::InvalidTransition("a session needs a plan before completion"));
@@ -348,6 +437,40 @@ mod tests {
         assert!(session.add_independent_assessment("pt-red-team", "Duplicate").is_err());
         session.begin_exchange(1, "pt-red-team", "Challenge").unwrap();
         assert!(session.add_independent_assessment("pt-contrarian", "Late view").is_err());
+    }
+
+    #[test]
+    fn plan_revision_judges_and_meta_evaluation_are_ordered() {
+        let mut session = sample();
+        assert_eq!(session.revise_plan("Plan v1").unwrap(), 1);
+        assert_eq!(session.current_plan.as_ref().unwrap().content, "Plan v1");
+
+        session.add_blind_audit("pt-judge-logic", "Logic review").unwrap();
+        assert!(session.set_meta_evaluation("Process review").is_err());
+        session.add_blind_audit("pt-judge-evidence", "Evidence review").unwrap();
+        session.add_blind_audit("pt-judge-risk", "Risk review").unwrap();
+        assert!(session.add_blind_audit("pt-judge-risk", "Duplicate").is_err());
+        session.set_meta_evaluation("Two repeated objections found").unwrap();
+        assert_eq!(session.blind_audits.len(), 3);
+        assert!(session.meta_evaluation.is_some());
+    }
+
+    #[test]
+    fn legacy_session_json_defaults_new_review_fields() {
+        let legacy = r#"{
+          "id":"legacy",
+          "task":{"objective":"Legacy task","success_criteria":[],"constraints":[]},
+          "status":"planning",
+          "created_at_unix_ms":1,
+          "updated_at_unix_ms":1,
+          "current_plan":null,
+          "plan_history":[],
+          "independent_assessments":[],
+          "exchanges":[]
+        }"#;
+        let session: Session = serde_json::from_str(legacy).unwrap();
+        assert!(session.blind_audits.is_empty());
+        assert!(session.meta_evaluation.is_none());
     }
 
     #[test]
