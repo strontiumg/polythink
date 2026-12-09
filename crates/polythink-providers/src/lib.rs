@@ -276,7 +276,7 @@ fn resolve_api_key(config: &ProviderConfig) -> Result<Option<String>, ProviderEr
             }
             Ok(None)
         }
-        AuthMode::Env | AuthMode::EnvApiKey => {
+        AuthMode::Env => {
             let name = config.api_key_env.as_deref()
                 .ok_or_else(|| ProviderError::InvalidConfig("api_key_env is required".into()))?;
             if name.trim().is_empty() || !name.chars().all(|ch| ch.is_ascii_alphanumeric() || ch == '_') {
@@ -398,20 +398,35 @@ mod tests {
 
     #[test]
     fn validates_remote_https_and_local_unauthenticated_http() {
-        assert!(validate_endpoint("https://api.example.com/v1", AuthMode::EnvBearer).is_ok());
+        assert!(validate_endpoint("https://api.example.com/v1", AuthMode::Env).is_ok());
         assert!(validate_endpoint("http://127.0.0.1:11434/v1", AuthMode::None).is_ok());
         assert!(validate_endpoint("http://localhost:1234/v1", AuthMode::None).is_ok());
         assert!(validate_endpoint("http://api.example.com/v1", AuthMode::None).is_err());
-        assert!(validate_endpoint("http://localhost:1234/v1", AuthMode::EnvBearer).is_err());
+        assert!(validate_endpoint("http://localhost:1234/v1", AuthMode::Env).is_err());
     }
 
     #[test]
     fn rejects_credentials_query_fragments_and_metadata_hosts() {
-        assert!(validate_endpoint("https://user:pass@example.com/v1", AuthMode::EnvBearer).is_err());
-        assert!(validate_endpoint("https://api.example.com/v1?token=abc", AuthMode::EnvBearer).is_err());
-        assert!(validate_endpoint("https://api.example.com/v1#fragment", AuthMode::EnvBearer).is_err());
+        assert!(validate_endpoint("https://user:pass@example.com/v1", AuthMode::Env).is_err());
+        assert!(validate_endpoint("https://api.example.com/v1?token=abc", AuthMode::Env).is_err());
+        assert!(validate_endpoint("https://api.example.com/v1#fragment", AuthMode::Env).is_err());
         assert!(validate_endpoint("http://169.254.169.254/latest", AuthMode::None).is_err());
         assert!(validate_endpoint("http://metadata.google.internal/latest", AuthMode::None).is_err());
+    }
+
+    #[test]
+    fn provider_config_uses_the_v14_protocol_identifiers() {
+        let config: ProviderConfig = serde_json::from_str(
+            r#"{"protocol":"openai_chat_completions","base_url":"https://api.example.com/v1","auth":"env","api_key_env":"OPENAI_API_KEY"}"#
+        ).unwrap();
+        assert_eq!(config.protocol, Protocol::OpenAiChatCompletions);
+        assert_eq!(config.auth, AuthMode::Env);
+
+        let anthropic: ProviderConfig = serde_json::from_str(
+            r#"{"protocol":"anthropic_messages","base_url":"https://api.anthropic.com","api_key_env":"ANTHROPIC_API_KEY"}"#
+        ).unwrap();
+        assert_eq!(anthropic.protocol, Protocol::AnthropicMessages);
+        assert_eq!(anthropic.auth, AuthMode::Env);
     }
 
     #[test]
