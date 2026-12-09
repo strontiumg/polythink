@@ -6,7 +6,7 @@ The Rust workspace is an experimental parallel implementation. PolyThink V14's M
 
 The first Rust preview implements the typed domain model, enforced Lead-agent exchange state machine, SQLite session persistence, CLI scaffolding, and an MCP stdio server for recording and retrieving session state.
 
-It does **not yet** replace the Python universal provider runtime, does not itself call LLM providers, and does not autonomously launch the ten agents. The connected host or its configured model adapter still generates the Lead and specialist content. The MCP server gives the host structured tools for persisting and validating the workflow.
+It does **not yet** replace the V14 end-to-end runtime or autonomously launch the ten agents. The new provider crate can make bounded async calls to Anthropic Messages and OpenAI-compatible Chat Completions endpoints, and the scheduler can run independent async agent tasks with a concurrency ceiling and per-agent timeouts. Those primitives are not yet joined into a complete Lead-plus-ten-agent runtime. The MCP server exposes structured tools for persisting and validating the workflow; the connected host still supplies the actual agent reasoning.
 
 ## Architecture
 
@@ -20,8 +20,12 @@ PolyThink skill + 25 Markdown role cards
           Typed Rust domain core
              /           \
         SQLite memory   CLI
-                  |
-        Future provider adapters
+               |
+       Provider clients
+      /              \
+ Anthropic       OpenAI-compatible
+      \              /
+       Bounded scheduler
 ```
 
 ### Workspace crates

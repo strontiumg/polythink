@@ -1,0 +1,5 @@
+{
+  "protocol": "openai_chat_completions",
+  "base_url": "http://localhost:11434/v1",
+  "auth": "none"
+}

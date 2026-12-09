@@ -7,6 +7,8 @@ For the complete development story, including the original V0 concept and the pr
 ## Unreleased
 
 - Added the initial Rust Engine Preview 0.1.0 workspace alongside the V14 skill and platform adapters.
+- Added async Anthropic Messages and OpenAI-compatible provider clients with redirect, credential, size, timeout, and endpoint validation.
+- Added bounded agent-task scheduling with per-agent cancellation, timeout outcomes, and roster-order result preservation.
 - Added typed Lead-agent debate state, SQLite persistence, a CLI, and an MCP stdio server.
 - Added Rust CI checks for formatting, tests, Clippy, and release builds.
 - Adopted the MIT License for the repository.

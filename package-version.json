@@ -38,6 +38,6 @@
     "version": "0.1.0",
     "status": "preview",
     "architecture": "hybrid-rust-core-with-existing-v14-skill-and-adapters",
-    "provider_orchestration": "not-yet-ported"
+    "provider_orchestration": "async-provider-clients-and-bounded-scheduler-preview; full-agent-loop-not-yet-ported"
   }
 }
