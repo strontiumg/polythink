@@ -551,7 +551,7 @@ mod tests {
     #[test]
     fn resolution_parser_accepts_json_and_rejects_invalid_responses() {
         let parsed = parse_lead_resolution(
-            r#"{"resolution":"accept one, reject one","revised_plan":"# Final plan"#}"#,
+            r##"{"resolution":"accept one, reject one","revised_plan":"# Final plan"}"##,
         )
         .unwrap();
         assert_eq!(parsed.resolution, "accept one, reject one");
