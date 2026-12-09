@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://github.com/strontiumg/polythink/actions/workflows/tests.yml"><img src="https://github.com/strontiumg/polythink/actions/workflows/tests.yml/badge.svg" alt="Tests"/></a>
   <a href="https://github.com/strontiumg/polythink/actions/workflows/security.yml"><img src="https://github.com/strontiumg/polythink/actions/workflows/security.yml/badge.svg" alt="Security checks"/></a>
-  <img src="https://img.shields.io/badge/release-V14.0.0-5865F2" alt="Release V14.0.0"/>
+  <img src="https://img.shields.io/badge/version-V14.0.0-5865F2" alt="Release V14.0.0"/>
   <img src="https://img.shields.io/badge/agent%20profiles-25-0EA5A4" alt="25 agent profiles"/>
   <img src="https://img.shields.io/badge/Python-3.11%2B-3776AB" alt="Python 3.11+"/>
 </p>
