@@ -11,10 +11,10 @@ use polythink_runtime::{AgentPrompt, Runtime, RuntimeError};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::{
-    collections::{BTreeMap, BTreeSet},
+    collections::BTreeSet,
     fs,
     io::Write,
-    path::{Component, Path, PathBuf},
+    path::{Component, Path},
     time::{SystemTime, UNIX_EPOCH},
 };
 use thiserror::Error;
@@ -685,6 +685,57 @@ impl EvolutionStore {
 
     pub fn root(&self) -> &Path { &self.root }
 
+    pub fn load_target_files(
+        &self,
+        requested_paths: &[String],
+    ) -> Result<Vec<EvolutionTargetFile>, EvolutionError> {
+        if requested_paths.is_empty() || requested_paths.len() > MAX_TARGET_FILES {
+            return Err(EvolutionError::InvalidInput(format!(
+                "between 1 and {MAX_TARGET_FILES} target paths are required"
+            )));
+        }
+        let mut seen = BTreeSet::new();
+        let mut total = 0usize;
+        let mut files = Vec::with_capacity(requested_paths.len());
+        for relative in requested_paths {
+            if !is_eligible_target(relative) || !seen.insert(relative.as_str()) {
+                return Err(EvolutionError::InvalidInput(format!(
+                    "target path is duplicated, protected, or not eligible: {relative}"
+                )));
+            }
+            let path = self.workspace.join(relative);
+            if path.is_symlink() || !path.is_file() {
+                return Err(EvolutionError::InvalidInput(format!(
+                    "target must be an existing regular file: {relative}"
+                )));
+            }
+            let canonical = path.canonicalize()?;
+            if !canonical.starts_with(&self.workspace) {
+                return Err(EvolutionError::Storage(format!(
+                    "target resolves outside workspace: {relative}"
+                )));
+            }
+            let metadata = fs::metadata(&canonical)?;
+            if metadata.len() as usize > MAX_TARGET_FILE_BYTES {
+                return Err(EvolutionError::InvalidInput(format!(
+                    "target exceeds size limit: {relative}"
+                )));
+            }
+            let content = fs::read_to_string(&canonical)?;
+            if contains_secret_material(&content) {
+                return Err(EvolutionError::InvalidInput(format!(
+                    "target appears to contain credential material: {relative}"
+                )));
+            }
+            total += content.len();
+            files.push(EvolutionTargetFile { path: relative.clone(), content });
+        }
+        if total > MAX_TOTAL_TARGET_BYTES {
+            return Err(EvolutionError::InvalidInput("total target content exceeds 1 MiB".into()));
+        }
+        Ok(files)
+    }
+
     pub fn save_run(&self, run: &EvolutionRun) -> Result<PathBuf, EvolutionError> {
         validate_id(&run.proposal.proposal_id)?;
         let proposal_dir = self.root.join("proposals").join(&run.proposal.proposal_id);
@@ -700,6 +751,10 @@ impl EvolutionStore {
         for change in &run.proposal.changes {
             if !is_eligible_target(&change.target_path) {
                 return Err(EvolutionError::Storage(format!("protected candidate path: {}", change.target_path)));
+            }
+            let active = self.workspace.join(&change.target_path);
+            if active.is_symlink() || !active.is_file() || sha256_file(&active)? != change.base_sha256 {
+                return Err(EvolutionError::Storage(format!("baseline changed or is unsafe: {}", change.target_path)));
             }
             let relative = Path::new(&change.target_path);
             let target = files_root.join(relative);
@@ -792,6 +847,14 @@ impl EvolutionStore {
             if !current.is_file() || current.symlink_metadata()?.file_type().is_symlink() {
                 return Err(EvolutionError::PromotionBlocked(format!("active target missing or symlinked: {}", entry.path)));
             }
+            let canonical_parent = current.parent().ok_or_else(|| EvolutionError::PromotionBlocked("target has no parent".into()))?.canonicalize()?;
+            if !canonical_parent.starts_with(&self.workspace) {
+                return Err(EvolutionError::PromotionBlocked(format!("active target parent escapes workspace: {}", entry.path)));
+            }
+            let canonical_candidate = candidate.canonicalize()?;
+            if !canonical_candidate.starts_with(candidate_dir.canonicalize()?) || candidate.is_symlink() {
+                return Err(EvolutionError::PromotionBlocked(format!("candidate file escapes candidate directory: {}", entry.path)));
+            }
             let current_hash = sha256_file(&current)?;
             if current_hash != entry.base_sha256 {
                 return Err(EvolutionError::PromotionBlocked(format!("active target changed since proposal: {}", entry.path)));
@@ -849,6 +912,13 @@ impl EvolutionStore {
                 return Err(EvolutionError::PromotionBlocked("release receipt contains protected path".into()));
             }
             let destination = self.workspace.join(&change.path);
+            if destination.is_symlink() || !destination.is_file() {
+                return Err(EvolutionError::PromotionBlocked(format!("rollback target missing or symlinked: {}", change.path)));
+            }
+            let canonical_parent = destination.parent().ok_or_else(|| EvolutionError::PromotionBlocked("rollback target has no parent".into()))?.canonicalize()?;
+            if !canonical_parent.starts_with(&self.workspace) {
+                return Err(EvolutionError::PromotionBlocked(format!("rollback target parent escapes workspace: {}", change.path)));
+            }
             if sha256_file(&destination)? != change.promoted_sha256 {
                 return Err(EvolutionError::PromotionBlocked(format!(
                     "refusing rollback because {} changed after promotion",
@@ -1006,3 +1076,103 @@ SHA-256: {}
 ")
 }
 
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn sample_run(base: &Path) -> EvolutionRun {
+        let target = "agents/pt-research-evidence.md";
+        let old = fs::read_to_string(base.join(target)).unwrap();
+        EvolutionRun {
+            proposal: EvolutionProposal {
+                proposal_id: "EV-test-001".into(),
+                baseline_version: "14.0.0".into(),
+                candidate_version: "candidate-test".into(),
+                title: "Improve citation handling".into(),
+                observed_failure_pattern: "One failure".into(),
+                root_cause_hypothesis: "Prompt lacks source-date check".into(),
+                competing_causes: vec!["Provider context".into()],
+                changes: vec![ProposedChange {
+                    target_path: target.into(),
+                    reason: "Make date validation explicit".into(),
+                    base_sha256: sha256_bytes(old.as_bytes()),
+                    proposed_content: format!("{old}\n\nEvolution test addition.\n"),
+                }],
+                expected_benefit: "Fewer stale sources".into(),
+                falsifiable_hypothesis: "Holdout stale-source cases improve".into(),
+                risks_and_regressions: vec!["Longer prompts".into()],
+                benchmark_plan: vec!["Run holdout suite".into()],
+                rollback_steps: vec!["Restore backup".into()],
+                recommendation: EvolutionRecommendation::TestCandidate,
+                unresolved_dissent: vec![],
+                created_at_unix_ms: now_ms(),
+            },
+            independent_reviews: vec![],
+            exchanges: vec![],
+            final_rationale: "Evidence supports an isolated test".into(),
+            provider_calls_estimate: 53,
+        }
+    }
+
+    fn passing_report() -> EvaluationReport {
+        EvaluationReport {
+            suite_id: "suite".into(),
+            baseline_version: "14.0.0".into(),
+            candidate_version: "candidate-test".into(),
+            baseline: Default::default(),
+            candidate: Default::default(),
+            deltas: Default::default(),
+            gates: Default::default(),
+            blockers: vec![],
+            eligible_for_human_approval: true,
+            note: "Approval required".into(),
+        }
+    }
+
+    #[test]
+    fn candidate_save_does_not_modify_active_package() {
+        let temp = tempfile::tempdir().unwrap();
+        let agents = temp.path().join("agents");
+        fs::create_dir_all(&agents).unwrap();
+        fs::write(agents.join("pt-research-evidence.md"), "# baseline\n").unwrap();
+        let store = EvolutionStore::open_workspace(temp.path()).unwrap();
+        let before = fs::read(agents.join("pt-research-evidence.md")).unwrap();
+        let run = sample_run(temp.path());
+        store.save_run(&run).unwrap();
+        let after = fs::read(agents.join("pt-research-evidence.md")).unwrap();
+        assert_eq!(before, after);
+        assert!(store.root().join("candidates/EV-test-001/files/agents/pt-research-evidence.md").is_file());
+    }
+
+    #[test]
+    fn promotion_requires_explicit_approval_and_passing_report_then_rolls_back() {
+        let temp = tempfile::tempdir().unwrap();
+        let agents = temp.path().join("agents");
+        fs::create_dir_all(&agents).unwrap();
+        let target = agents.join("pt-research-evidence.md");
+        fs::write(&target, "# baseline\n").unwrap();
+        let baseline = fs::read(&target).unwrap();
+        let store = EvolutionStore::open_workspace(temp.path()).unwrap();
+        let run = sample_run(temp.path());
+        store.save_run(&run).unwrap();
+
+        assert!(store.promote_candidate("EV-test-001", &passing_report(), false).is_err());
+        let receipt = store.promote_candidate("EV-test-001", &passing_report(), true).unwrap();
+        assert_ne!(fs::read(&target).unwrap(), baseline);
+        let rolled = store.rollback(&receipt.release_id).unwrap();
+        assert!(rolled.rolled_back);
+        assert_eq!(fs::read(&target).unwrap(), baseline);
+    }
+
+    #[test]
+    fn path_allowlist_blocks_governance_and_runtime_controls() {
+        assert!(is_eligible_target("agents/pt-research-evidence.md"));
+        assert!(is_eligible_target("skill/references/workflow.md"));
+        assert!(!is_eligible_target("skill/SKILL.md"));
+        assert!(!is_eligible_target("skill/scripts/promote.py"));
+        assert!(!is_eligible_target("skill/references/evolution-engine.md"));
+        assert!(!is_eligible_target("../Cargo.toml"));
+        assert!(!is_eligible_target(".github/workflows/rust.yml"));
+    }
+}
