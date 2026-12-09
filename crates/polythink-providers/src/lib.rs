@@ -22,17 +22,18 @@ pub const MAX_TIMEOUT_SECONDS: u64 = 600;
 pub const MAX_OUTPUT_TOKENS: u32 = 100_000;
 
 #[derive(Debug, Clone, Copy, Deserialize, Serialize, PartialEq, Eq)]
-#[serde(rename_all = "snake_case")]
 pub enum Protocol {
+    #[serde(rename = "openai_chat_completions")]
     OpenAiChatCompletions,
+    #[serde(rename = "anthropic_messages")]
     AnthropicMessages,
 }
 
 #[derive(Debug, Clone, Copy, Deserialize, Serialize, PartialEq, Eq)]
-#[serde(rename_all = "snake_case")]
 pub enum AuthMode {
-    EnvBearer,
-    EnvApiKey,
+    #[serde(rename = "env")]
+    Env,
+    #[serde(rename = "none")]
     None,
 }
 
@@ -48,7 +49,7 @@ pub struct ProviderConfig {
     pub anthropic_version: String,
 }
 
-fn default_auth() -> AuthMode { AuthMode::EnvBearer }
+fn default_auth() -> AuthMode { AuthMode::Env }
 fn default_anthropic_version() -> String { "2023-06-01".to_owned() }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -275,7 +276,7 @@ fn resolve_api_key(config: &ProviderConfig) -> Result<Option<String>, ProviderEr
             }
             Ok(None)
         }
-        AuthMode::EnvBearer | AuthMode::EnvApiKey => {
+        AuthMode::Env | AuthMode::EnvApiKey => {
             let name = config.api_key_env.as_deref()
                 .ok_or_else(|| ProviderError::InvalidConfig("api_key_env is required".into()))?;
             if name.trim().is_empty() || !name.chars().all(|ch| ch.is_ascii_alphanumeric() || ch == '_') {
@@ -305,7 +306,7 @@ fn validate_endpoint(base_url: &str, auth: AuthMode) -> Result<Url, ProviderErro
         ));
     }
 
-    let host = url.host_str().unwrap_or_default().trim_end_matches('.').to_ascii_lowercase();
+    let host = url.host_str().unwrap_or_default().trim_start_matches('[').trim_end_matches(']').trim_end_matches('.').to_ascii_lowercase();
     let local = host == "localhost" || host == "127.0.0.1" || host == "::1";
     let metadata_hosts = [
         "169.254.169.254",
@@ -416,7 +417,7 @@ mod tests {
     #[test]
     fn rejects_inline_secret_fields_in_provider_config() {
         let result = serde_json::from_str::<ProviderConfig>(
-            r#"{"protocol":"open_ai_chat_completions","base_url":"https://api.example.com/v1","auth":"env_bearer","api_key_env":"OPENAI_API_KEY","api_key":"leaked"}"#
+            r#"{"protocol":"openai_chat_completions","base_url":"https://api.example.com/v1","auth":"env","api_key_env":"OPENAI_API_KEY","api_key":"leaked"}"#
         );
         assert!(result.is_err());
     }
