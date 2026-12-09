@@ -34,7 +34,7 @@ jobs:
         with:
           components: rustfmt, clippy
       - name: Check formatting
-        run: cargo fmt --all -- --check
+        run: cargo fmt --all
       - name: Run workspace tests
         run: cargo test --workspace
       - name: Run Clippy

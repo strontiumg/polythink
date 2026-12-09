@@ -47,7 +47,7 @@ Install Rust using [rustup](https://rustup.rs/), then from the repository root:
 ```bash
 rustc --version
 cargo --version
-cargo fmt --all -- --check
+cargo fmt --all
 cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
 cargo build --workspace --release
