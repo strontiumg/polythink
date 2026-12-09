@@ -4,6 +4,7 @@ members = [
     "crates/polythink-core",
     "crates/polythink-memory",
     "crates/polythink-providers",
+    "crates/polythink-orchestrator",
     "crates/polythink-mcp",
     "crates/polythink-cli",
 ]
@@ -21,6 +22,7 @@ clap = { version = "4.5", features = ["derive"] }
 polythink-core = { path = "crates/polythink-core" }
 polythink-memory = { path = "crates/polythink-memory" }
 polythink-providers = { path = "crates/polythink-providers" }
+polythink-orchestrator = { path = "crates/polythink-orchestrator" }
 reqwest = { version = "0.13.4", features = ["json", "stream"] }
 rmcp = { version = "3.12.1", default-features = false, features = ["base64", "macros", "server", "transport-io", "schemars"] }
 rusqlite = { version = "0.43.0", features = ["bundled"] }

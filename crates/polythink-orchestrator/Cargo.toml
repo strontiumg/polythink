@@ -1,0 +1,12 @@
+[package]
+name = "polythink-orchestrator"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Bounded-concurrency execution primitives for PolyThink agent tasks"
+
+[dependencies]
+futures-util.workspace = true
+tokio.workspace = true
