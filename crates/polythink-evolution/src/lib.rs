@@ -17,7 +17,6 @@ use std::{
     path::{Component, Path},
     time::{SystemTime, UNIX_EPOCH},
 };
-use thiserror::Error;
 use uuid::Uuid;
 
 const EVOLUTION_LEAD: &str = "pt-evolution-lead";
@@ -514,14 +513,13 @@ fn parse_json<T: for<'de> Deserialize<'de>>(input: &str) -> Result<T, EvolutionE
     serde_json::from_str(&input[start..=end]).map_err(|_| EvolutionError::InvalidLeadOutput)
 }
 
-fn call_one(
+async fn call_one(
     runtime: &Runtime,
     agent_id: &str,
     system: &str,
     prompt: &str,
     max_tokens: u32,
-) -> impl std::future::Future<Output = Result<String, EvolutionError>> + '_ {
-    async move {
+) -> Result<String, EvolutionError> {
         let outcomes = runtime.run_batch(vec![AgentTask {
             agent_id: agent_id.to_owned(),
             input: AgentPrompt {
@@ -538,7 +536,6 @@ fn call_one(
             Some(AgentOutcome::TimedOut { timeout_ms, .. }) => Err(EvolutionError::AgentFailed { agent_id: agent_id.into(), detail: format!("timed out after {timeout_ms}ms") }),
             None => Err(EvolutionError::AgentFailed { agent_id: agent_id.into(), detail: "no result returned".into() }),
         }
-    }
 }
 
 fn format_baseline_files(files: &[EvolutionTargetFile]) -> String {
@@ -987,12 +984,6 @@ fn sha256_file(path: &Path) -> Result<String, EvolutionError> {
     Ok(sha256_bytes(&fs::read(path)?))
 }
 
-fn sha256_bytes(bytes: &[u8]) -> String {
-    let mut hash = Sha256::new();
-    hash.update(bytes);
-    format!("{:x}", hash.finalize())
-}
-
 fn render_evolution_report(run: &EvolutionRun) -> String {
     let mut text = format!(
         "# Evolution Council Report
@@ -1065,17 +1056,6 @@ fn render_evolution_report(run: &EvolutionRun) -> String {
     }
     text
 }
-
-fn format_baseline_files(files: &[EvolutionTargetFile]) -> String {
-    files.iter().map(|file| {
-        format!("===== {} =====
-SHA-256: {}
-{}
-", file.path, sha256_bytes(file.content.as_bytes()), file.content)
-    }).collect::<Vec<_>>().join("
-")
-}
-
 
 #[cfg(test)]
 mod tests {
