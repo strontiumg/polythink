@@ -1,0 +1,9 @@
+{
+  "paired_configuration_verified": false,
+  "holdout_blinded": false,
+  "tests_passed": false,
+  "security_review_passed": false,
+  "independent_evaluator_passed": false,
+  "adversarial_review_passed": false,
+  "evidence_references": []
+}

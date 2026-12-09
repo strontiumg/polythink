@@ -25,7 +25,7 @@ Implemented in the Rust workspace:
 - Ignored live OpenAI/Anthropic smoke tests and a manual paid-call GitHub Actions workflow.
 
 Remaining:
-- Commit Cargo.lock through the Rust CI workflow for reproducible dependency resolution.
+- Keep Cargo.lock synchronized with manifest updates; the Rust CI workflow generates and commits it after validation.
 - Run live provider smoke tests after provider secrets are configured.
 - Validate the MCP bridge in each installed IDE/agent-host version.
 - Add provider retry policies and a hard total spend budget.
