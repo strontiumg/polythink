@@ -238,12 +238,15 @@ mod tests {
             provider: "missing".into(),
             model: "test-model".into(),
         });
-        let error = Runtime::new(RuntimeConfig {
+        let error = match Runtime::new(RuntimeConfig {
             providers,
             routes,
             max_parallel: 1,
             timeout_seconds: 30,
-        }).unwrap_err();
+        }) {
+            Ok(_) => panic!("expected unknown provider route to fail"),
+            Err(error) => error,
+        };
         assert!(matches!(error, RuntimeError::InvalidConfig(_)));
     }
 
