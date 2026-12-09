@@ -39,6 +39,6 @@
     "status": "preview",
     "architecture": "hybrid-rust-core-with-existing-v14-skill-and-adapters",
     "provider_orchestration": "async-provider-clients-role-routing-bounded-batches-and-optional-mcp-tool-preview; full-task-workflow-not-yet-ported",
-    "workflow": "full-task-solving-loop-preview; evolution-council-and-benchmark-promotion-remain-to-be-ported"
+    "workflow": "full-task-solving-loop-preview; Evolution Council and benchmark-gated system promotion remain on V14 Python baseline"
   }
 }

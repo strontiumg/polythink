@@ -103,6 +103,39 @@ struct PolyThinkServer {
 }
 
 impl PolyThinkServer {
+    fn workflow_summary(session: &Session, status: &str, error: Option<&str>) -> Value {
+        let plan = session.current_plan.as_ref();
+        let unresolved = session.exchanges.iter()
+            .find(|exchange| exchange.stage != polythink_core::ExchangeStage::Resolved)
+            .map(|exchange| json!({
+                "exchange_id": exchange.id,
+                "round": exchange.round,
+                "agent_id": exchange.agent_id,
+                "stage": format!("{:?}", exchange.stage)
+            }));
+        let mut summary = json!({
+            "status": status,
+            "session_id": session.id,
+            "session_status": session.status,
+            "plan_version": plan.map(|value| value.version),
+            "current_plan": plan.map(|value| value.content.as_str()),
+            "independent_assessments_completed": session.independent_assessments.len(),
+            "debate_exchanges_total": session.exchanges.len(),
+            "debate_exchanges_resolved": session.exchanges.iter()
+                .filter(|exchange| exchange.stage == polythink_core::ExchangeStage::Resolved)
+                .count(),
+            "rounds_reached": session.exchanges.iter().map(|exchange| exchange.round).max().unwrap_or(0),
+            "blind_judges_completed": session.blind_audits.iter().map(|audit| audit.judge_id.as_str()).collect::<Vec<_>>(),
+            "meta_evaluation_completed": session.meta_evaluation.is_some(),
+            "unresolved_exchange": unresolved,
+            "full_record_tool": "polythink_get_session"
+        });
+        if let Some(error) = error {
+            summary["error"] = json!(error);
+        }
+        summary
+    }
+
     fn new(store: Store, runtime: Option<Arc<Runtime>>) -> Self {
         Self {
             store: Arc::new(Mutex::new(store)),
@@ -311,20 +344,19 @@ impl PolyThinkServer {
         };
 
         match polythink_workflow::run_full_workflow(runtime.as_ref(), task, params.rounds, checkpoint).await {
-            Ok(session) => serde_json::to_string_pretty(&json!({
-                "status": "completed",
-                "session": session
-            }))
-            .map_err(|error| McpError::internal_error(error.to_string(), None)),
+            Ok(session) => {
+                self.save_session(&session)?;
+                let summary = Self::workflow_summary(&session, "completed", None);
+                serde_json::to_string_pretty(&summary)
+                    .map_err(|error| McpError::internal_error(error.to_string(), None))
+            }
             Err(failure) => {
                 // Every successful stage is checkpointed. Save the final partial state too.
                 self.save_session(&failure.partial_session)?;
-                serde_json::to_string_pretty(&json!({
-                    "status": "incomplete",
-                    "error": failure.error.to_string(),
-                    "partial_session": failure.partial_session
-                }))
-                .map_err(|error| McpError::internal_error(error.to_string(), None))
+                let error = failure.error.to_string();
+                let summary = Self::workflow_summary(&failure.partial_session, "incomplete", Some(&error));
+                serde_json::to_string_pretty(&summary)
+                    .map_err(|error| McpError::internal_error(error.to_string(), None))
             }
         }
     }
