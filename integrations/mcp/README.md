@@ -31,7 +31,7 @@ Example host configuration:
 }
 ```
 
-MCP is a control-plane integration in Preview 0.1.0. It persists and validates workflow state; it does not yet call model providers or start host-native subagents.
+MCP is a control-plane integration in Preview 0.1.0. It persists and validates workflow state. When the optional runtime config is present, it also calls configured model-provider APIs for explicit agent prompt batches; it does not start host-native subagent sessions or autonomously run the complete debate.
 
 
 ## Optional provider-backed batch tool

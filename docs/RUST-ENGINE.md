@@ -36,7 +36,9 @@ PolyThink skill + 25 Markdown role cards
 | `polythink-memory` | Local SQLite persistence and workspace path checks | Implemented |
 | `polythink-mcp` | MCP tools for sessions, debate state, and optional provider-backed agent batches | Implemented; CI validation required |
 | `polythink-cli` | Initialize state, create sessions, inspect sessions | Implemented |
-| Provider adapters | Async provider HTTP, model routing, retries and budgets | Planned |
+| `polythink-providers` | Async Anthropic Messages and OpenAI-compatible Chat Completions clients with credential/transport limits | Implemented preview |
+| `polythink-orchestrator` | Bounded concurrency, timeouts, cancellation, stable roster-order results | Implemented preview |
+| `polythink-runtime` | Role ID → provider/model routing and batched model calls | Implemented preview; not the full task loop |
 | Native host bridges | IDE-specific subagent launch and session continuation | Planned; existing adapters remain |
 | Evolution runtime | Benchmark execution, candidate management and promotion | Planned; Python remains baseline |
 
@@ -125,7 +127,7 @@ The server uses the current working directory as its workspace and stores state 
 
 The state machine rejects out-of-order transitions, enforces the original agent identity on rebuttals, and allows only one unresolved exchange at a time. The host still owns model calls, scheduling, tool permission, and final synthesis.
 
-The MCP server also exposes `polythink_run_agent_batch`. It is available when `.polythink/runtime.json` exists and validates successfully. Each task's `agent_id` selects the role's provider/model route. The MCP tool calls providers through `polythink-runtime` and returns per-agent completion, failure, or timeout records.
+The MCP server also exposes `polythink_run_agent_batch`. It is available when `.polythink/runtime.json` exists and validates successfully. Each task's `agent_id` selects the role's provider/model route. The MCP tool calls providers through `polythink-runtime` and returns per-agent completion, failure, or timeout records. The root Cargo workspace and MCP crate must include the `polythink-runtime` and `polythink-orchestrator` path dependencies respectively.
 
 Create a local runtime config by copying `crates/polythink-runtime/runtime.example.json` to `.polythink/runtime.json`. Set the referenced provider API keys in the MCP process environment; never put key values in JSON. Restart the MCP server after changing this file.
 

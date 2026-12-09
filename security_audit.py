@@ -47,6 +47,12 @@ SENSITIVE_NAMES = (
 SAFE_ENV_EXAMPLES = {".env.example", ".env.sample", ".env.template"}
 SKIP_DIRS = {".git", ".venv", "venv", "node_modules", "__pycache__", ".pytest_cache", ".mypy_cache"}
 
+# One historical negative-test fixture is deliberately shaped like a credential URL.
+# Allow only that exact synthetic value in this one test source path; all other
+# credential-URL matches remain blocking, including in the same file.
+SYNTHETIC_CREDENTIAL_FIXTURE_PATH = "crates/polythink-providers/src/lib.rs"
+SYNTHETIC_CREDENTIAL_FIXTURE = "https://" + "user" + ":" + "pass" + "@example.com/v1"
+
 
 def run_git(root: Path, *args: str) -> bytes:
     return subprocess.check_output(["git", *args], cwd=root, stderr=subprocess.DEVNULL)
@@ -73,6 +79,8 @@ def scan_content(path: str, data: bytes) -> list[tuple[str, int]]:
     if b"\x00" in data[:8192]:
         return []
     text = data.decode("utf-8", errors="replace")
+    if path == SYNTHETIC_CREDENTIAL_FIXTURE_PATH:
+        text = text.replace(SYNTHETIC_CREDENTIAL_FIXTURE, "https://redacted-fixture.invalid")
     findings: list[tuple[str, int]] = []
     for rule, pattern in SECRET_PATTERNS:
         for match in pattern.finditer(text):

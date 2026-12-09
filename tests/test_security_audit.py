@@ -7,6 +7,8 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from security_audit import scan_content
 
 
 class SecurityAuditTests(unittest.TestCase):
@@ -45,6 +47,18 @@ class SecurityAuditTests(unittest.TestCase):
             self.assertNotEqual(proc.returncode, 0)
             self.assertIn("openai-key", proc.stdout)
             self.assertIn("sensitive filename", proc.stdout)
+
+    def test_exact_historical_synthetic_url_fixture_is_allowlisted_only_at_its_test_path(self):
+        fixture = "https://" + "user" + ":" + "pass" + "@example.com/v1"
+        allowed = scan_content("crates/polythink-providers/src/lib.rs", fixture.encode())
+        self.assertNotIn(("credential-url", 1), allowed)
+
+        flagged = scan_content("docs/example.md", fixture.encode())
+        self.assertIn(("credential-url", 1), flagged)
+
+        other_credential = "https://" + "someone" + ":" + "non-fixture-secret" + "@example.net/v1"
+        flagged_other = scan_content("crates/polythink-providers/src/lib.rs", other_credential.encode())
+        self.assertIn(("credential-url", 1), flagged_other)
 
     def test_history_scan_catches_removed_secret(self):
         with tempfile.TemporaryDirectory() as tmp:
