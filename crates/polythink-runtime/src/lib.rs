@@ -122,15 +122,12 @@ impl Runtime {
             )));
         }
 
-        for (provider_id, provider) in &config.providers {
+        for provider_id in config.providers.keys() {
             if provider_id.trim().is_empty() {
                 return Err(RuntimeError::InvalidConfig(
                     "provider IDs must not be empty".into(),
                 ));
             }
-            // ProviderClient performs endpoint validation and resolves credentials
-            // only from environment variables. It rejects inline credentials.
-            let _ = provider;
         }
 
         for (role_id, route) in &config.routes {
@@ -259,12 +256,15 @@ mod tests {
             provider: "local".into(),
             model: "test-model".into(),
         });
-        let error = Runtime::new(RuntimeConfig {
+        let error = match Runtime::new(RuntimeConfig {
             providers,
             routes,
             max_parallel: MAX_PARALLEL_AGENTS + 1,
             timeout_seconds: 30,
-        }).unwrap_err();
+        }) {
+            Ok(_) => panic!("expected parallelism validation to fail"),
+            Err(error) => error,
+        };
         assert!(matches!(error, RuntimeError::InvalidConfig(_)));
     }
 

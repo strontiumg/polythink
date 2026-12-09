@@ -85,6 +85,21 @@ cargo run -p polythink-cli -- show-session SESSION_ID --workspace .
 
 State is stored in `.polythink/engine.sqlite3`. It contains task and debate content; keep it out of Git.
 
+## Async provider clients and role routing
+
+The `polythink-providers` crate supports:
+- Anthropic Messages (`anthropic_messages`).
+- OpenAI-compatible Chat Completions (`openai_chat_completions`).
+- Environment-variable credentials only.
+- HTTPS for remote providers; unauthenticated HTTP is limited to localhost.
+- Redirect blocking, bounded request/response sizes, finite timeouts, and output-token limits.
+
+Example provider configs are in `crates/polythink-providers/examples/`. The `polythink-runtime` crate maps an agent ID to a provider ID and model ID, then submits the task through `polythink-orchestrator`. See `crates/polythink-runtime/runtime.example.json`.
+
+The scheduler caps simultaneous calls, applies a per-agent timeout, cancels timed-out futures, and returns outcomes in original roster order. A timeout or provider error is recorded as a per-agent failure; the caller decides whether to retry or continue.
+
+This is not yet an autonomous task runner. The caller supplies each agent's system prompt and task prompt. The complete Lead/debate/judge/evolution loop remains in the V14 skill and native platform integrations until the Rust workflow reaches parity.
+
 ## MCP server
 
 Build and run the stdio server:
