@@ -32,5 +32,12 @@
   "name": "PolyThink",
   "display_name": "PolyThink Universal",
   "codename": "PolyThink",
-  "tagline": "Many perspectives. One stronger decision."
+  "tagline": "Many perspectives. One stronger decision.",
+  "license": "MIT",
+  "rust_engine": {
+    "version": "0.1.0",
+    "status": "preview",
+    "architecture": "hybrid-rust-core-with-existing-v14-skill-and-adapters",
+    "provider_orchestration": "not-yet-ported"
+  }
 }

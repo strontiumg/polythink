@@ -53,3 +53,7 @@ firebase-adminsdk*.json
 *.sqlite
 *.sqlite3
 *.db
+
+# Rust build artifacts
+/target/
+**/target/

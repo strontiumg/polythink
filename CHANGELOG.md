@@ -6,6 +6,11 @@ For the complete development story, including the original V0 concept and the pr
 
 ## Unreleased
 
+- Added the initial Rust Engine Preview 0.1.0 workspace alongside the V14 skill and platform adapters.
+- Added typed Lead-agent debate state, SQLite persistence, a CLI, and an MCP stdio server.
+- Added Rust CI checks for formatting, tests, Clippy, and release builds.
+- Adopted the MIT License for the repository.
+
 - Improved repository landing page and navigation.
 - Added installation instructions for the built-in adapters and a broader Agent Skills ecosystem.
 - Added V0–V14 historical timeline with explicit distinction between concept milestones and preserved software releases.

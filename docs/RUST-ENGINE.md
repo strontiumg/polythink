@@ -1,0 +1,157 @@
+# PolyThink Rust Engine — Preview 0.1.0
+
+## Status
+
+The Rust workspace is an experimental parallel implementation. PolyThink V14's Markdown skill, role cards, Python installer, universal API runtime, and platform adapters remain the supported baseline while the Rust engine is validated.
+
+The first Rust preview implements the typed domain model, enforced Lead-agent exchange state machine, SQLite session persistence, CLI scaffolding, and an MCP stdio server for recording and retrieving session state.
+
+It does **not yet** replace the Python universal provider runtime, does not itself call LLM providers, and does not autonomously launch the ten agents. The connected host or its configured model adapter still generates the Lead and specialist content. The MCP server gives the host structured tools for persisting and validating the workflow.
+
+## Architecture
+
+```text
+PolyThink skill + 25 Markdown role cards
+                  |
+           Host AI / IDE agent
+                  |
+            MCP stdio server
+                  |
+          Typed Rust domain core
+             /           \
+        SQLite memory   CLI
+                  |
+        Future provider adapters
+```
+
+### Workspace crates
+
+| Crate | Responsibility | Preview status |
+|---|---|---|
+| `polythink-core` | Task, plan, assessment and exchange types; legal state transitions | Implemented |
+| `polythink-memory` | Local SQLite persistence and workspace path checks | Implemented |
+| `polythink-mcp` | MCP tools for sessions and each Lead-agent exchange | Implemented; CI validation required |
+| `polythink-cli` | Initialize state, create sessions, inspect sessions | Implemented |
+| Provider adapters | Async provider HTTP, model routing, retries and budgets | Planned |
+| Native host bridges | IDE-specific subagent launch and session continuation | Planned; existing adapters remain |
+| Evolution runtime | Benchmark execution, candidate management and promotion | Planned; Python remains baseline |
+
+## Build requirements
+
+- Rust stable; workspace MSRV is Rust 1.85.
+- Cargo.
+- A C toolchain may be required by SQLite's bundled native build on some platforms.
+
+Install Rust using [rustup](https://rustup.rs/), then from the repository root:
+
+```bash
+rustc --version
+cargo --version
+cargo fmt --all -- --check
+cargo test --workspace
+cargo clippy --workspace --all-targets -- -D warnings
+cargo build --workspace --release
+```
+
+The workspace currently uses Tokio 1.54.1, the official MCP Rust SDK `rmcp` 3.12.1, and rusqlite 0.43.0. See [Tokio](https://docs.rs/tokio/latest/tokio/), [rmcp](https://docs.rs/rmcp/latest/rmcp/), and [rusqlite](https://docs.rs/rusqlite/latest/rusqlite/).
+
+## CLI
+
+Initialize a workspace:
+
+```bash
+cargo run -p polythink-cli -- init --workspace .
+```
+
+Create a session:
+
+```bash
+cargo run -p polythink-cli -- create-session \
+  "Design a reliable AI research system" \
+  --criterion "All ten specialist exchanges are recorded" \
+  --constraint "Do not deploy unapproved changes" \
+  --workspace .
+```
+
+Inspect a session by its returned ID:
+
+```bash
+cargo run -p polythink-cli -- show-session SESSION_ID --workspace .
+```
+
+State is stored in `.polythink/engine.sqlite3`. It contains task and debate content; keep it out of Git.
+
+## MCP server
+
+Build and run the stdio server:
+
+```bash
+cargo run -p polythink-mcp
+```
+
+The server uses the current working directory as its workspace and stores state in `.polythink/engine.sqlite3`.
+
+### Exposed tools
+
+- `polythink_create_session`
+- `polythink_get_session`
+- `polythink_set_initial_plan`
+- `polythink_add_independent_assessment`
+- `polythink_begin_exchange`
+- `polythink_record_lead_response`
+- `polythink_record_agent_rebuttal`
+- `polythink_resolve_exchange`
+- `polythink_finish_session`
+
+The state machine rejects out-of-order transitions, enforces the original agent identity on rebuttals, and allows only one unresolved exchange at a time. The host still owns model calls, scheduling, tool permission, and final synthesis.
+
+## MCP client setup
+
+For a local clone, use an absolute path to the repository.
+
+### Claude Code
+
+```bash
+claude mcp add polythink -- cargo run --manifest-path /absolute/path/to/polythink/Cargo.toml -p polythink-mcp
+```
+
+### Codex
+
+```bash
+codex mcp add polythink -- cargo run --manifest-path /absolute/path/to/polythink/Cargo.toml -p polythink-mcp
+```
+
+### Cursor, Antigravity, OpenCode, Gemini CLI, and other MCP clients
+
+Add a local stdio MCP server to the host's MCP configuration:
+
+```json
+{
+  "mcpServers": {
+    "polythink": {
+      "command": "cargo",
+      "args": [
+        "run",
+        "--manifest-path",
+        "/absolute/path/to/polythink/Cargo.toml",
+        "-p",
+        "polythink-mcp"
+      ]
+    }
+  }
+}
+```
+
+MCP configuration key names vary by host; consult that host's current documentation. For routine use, build once with `cargo build --release -p polythink-mcp` and configure the absolute binary path instead of running Cargo on each launch.
+
+## Migration strategy
+
+1. Keep V14 skill and all native role profiles intact.
+2. Validate the Rust state machine against V14 debate traces.
+3. Validate SQLite recovery and session migration.
+4. Implement async provider adapters and bounded orchestration.
+5. Port benchmark and evolution components.
+6. Compare identical tasks against V14 Python runtime.
+7. Promote Rust only after functional parity and measured reliability targets.
+
+Do not delete the Python runtime during this transition.

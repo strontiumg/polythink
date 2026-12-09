@@ -167,6 +167,23 @@ API use requires separate developer credentials and is billed by each provider. 
 
 The current API runner performs text-only, stateless requests and reconstructs logical continuity from saved exchanges. Native host tools, browser automation, shell access, and MCP tools are not automatically available to the API runner.
 
+## Rust Engine Preview 0.1.0
+
+PolyThink is beginning a hybrid Rust migration. The existing Markdown skill, 25 role cards, and platform adapters remain intact. The new Rust workspace adds a typed debate state machine, SQLite persistence, a CLI, and an MCP stdio server.
+
+**Current scope:** the Rust preview stores and validates workflow state; the host AI still generates the plan and specialist responses. Provider routing and autonomous agent orchestration remain in the V14 runtime until the Rust implementation reaches parity.
+
+Build and test:
+
+```bash
+cargo fmt --all -- --check
+cargo test --workspace
+cargo clippy --workspace --all-targets -- -D warnings
+cargo build --workspace --release
+```
+
+See [Rust Engine Preview](docs/RUST-ENGINE.md) for installation, MCP configuration, and migration stages.
+
 ## Version history
 
 PolyThink began as a simple Lead-versus-agents debate concept and grew into a cross-platform system with controlled self-improvement.
