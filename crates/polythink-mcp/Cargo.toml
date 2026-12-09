@@ -12,6 +12,8 @@ name = "polythink-mcp"
 path = "src/main.rs"
 
 [dependencies]
+anyhow.workspace = true
+schemars.workspace = true
 polythink-core.workspace = true
 polythink-memory.workspace = true
 rmcp.workspace = true
