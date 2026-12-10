@@ -673,7 +673,7 @@ mod tests {
 
     #[test]
     fn task_spec_constructor_rejects_blank_objectives_like_python_contract() {
-        for objective in ["", "   ", "\\n\\t"] {
+        for objective in ["", "   ", " \n\t "] {
             assert!(TaskSpec::new(objective, Vec::new(), Vec::new()).is_err());
         }
     }
