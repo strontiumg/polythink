@@ -12,7 +12,8 @@ Requires [Node.js 22.20 or later](https://github.com/vercel-labs/skills). The [A
 
 ```bash
 npx skills add \
-  https://github.com/strontiumg/polythink/tree/main/skill \
+  strontiumg/polythink \
+  --skill polythink \
   --agent codex \
   --yes \
   --copy
@@ -22,7 +23,8 @@ For an install shared across projects, add `--global`:
 
 ```bash
 npx skills add \
-  https://github.com/strontiumg/polythink/tree/main/skill \
+  strontiumg/polythink \
+  --skill polythink \
   --agent codex \
   --global \
   --yes \
