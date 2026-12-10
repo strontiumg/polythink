@@ -1157,6 +1157,11 @@ impl EvolutionStore {
         let release_dir = self.root.join("releases").join(release_id);
         let receipt_path = release_dir.join("release-receipt.json");
         let mut receipt: ReleaseReceipt = serde_json::from_slice(&fs::read(&receipt_path)?)?;
+        if fs::symlink_metadata(&release_dir)?.file_type().is_symlink() {
+            return Err(EvolutionError::PromotionBlocked(
+                "release directory must not be a symlink".into(),
+            ));
+        }
         if receipt.rolled_back {
             return Err(EvolutionError::PromotionBlocked(
                 "release has already been rolled back".into(),
@@ -1193,7 +1198,29 @@ impl EvolutionStore {
                     change.path
                 )));
             }
+            if change.backup_relative_path != format!("backup/{}", change.path) {
+                return Err(EvolutionError::PromotionBlocked(format!(
+                    "release receipt backup path does not match target: {}",
+                    change.path
+                )));
+            }
             let backup = release_dir.join(&change.backup_relative_path);
+            if backup.is_symlink() {
+                return Err(EvolutionError::PromotionBlocked(format!(
+                    "rollback backup is symlinked: {}",
+                    change.path
+                )));
+            }
+            let canonical_backup_parent = backup
+                .parent()
+                .ok_or_else(|| EvolutionError::PromotionBlocked("backup has no parent".into()))?
+                .canonicalize()?;
+            if !canonical_backup_parent.starts_with(release_dir.canonicalize()?) {
+                return Err(EvolutionError::PromotionBlocked(format!(
+                    "rollback backup escapes release directory: {}",
+                    change.path
+                )));
+            }
             if sha256_file(&backup)? != change.base_sha256 {
                 return Err(EvolutionError::PromotionBlocked(format!(
                     "backup hash mismatch: {}",
@@ -1496,6 +1523,41 @@ mod tests {
         let rolled = store.rollback(&receipt.release_id).unwrap();
         assert!(rolled.rolled_back);
         assert_eq!(fs::read(&target).unwrap(), baseline);
+    }
+
+    #[test]
+    fn rollback_rejects_receipt_retargeting_backup_outside_release() {
+        let temp = tempfile::tempdir().unwrap();
+        let agents = temp.path().join("agents");
+        fs::create_dir_all(&agents).unwrap();
+        fs::write(agents.join("pt-research-evidence.md"), "# baseline\n").unwrap();
+        let store = EvolutionStore::open_workspace(temp.path()).unwrap();
+        let run = sample_run(temp.path());
+        store.save_run(&run).unwrap();
+        let receipt = store
+            .promote_candidate("EV-test-001", &passing_report(), true)
+            .unwrap();
+
+        let receipt_path = store
+            .root()
+            .join("releases")
+            .join(&receipt.release_id)
+            .join("release-receipt.json");
+        let mut saved: ReleaseReceipt =
+            serde_json::from_slice(&fs::read(&receipt_path).unwrap()).unwrap();
+        saved.changes[0].backup_relative_path = "../../outside.md".into();
+        fs::write(&receipt_path, serde_json::to_vec_pretty(&saved).unwrap()).unwrap();
+
+        assert!(store.rollback(&receipt.release_id).is_err());
+        assert_eq!(
+            fs::read(agents.join("pt-research-evidence.md")).unwrap(),
+            fs::read(
+                store
+                    .root()
+                    .join("candidates/EV-test-001/files/agents/pt-research-evidence.md")
+            )
+            .unwrap()
+        );
     }
 
     #[test]
