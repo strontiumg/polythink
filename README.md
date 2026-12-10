@@ -11,13 +11,22 @@ Run this from the project where you want to use PolyThink. It installs the porta
 Requires [Node.js 22.20 or later](https://github.com/vercel-labs/skills). The [Agent Skills CLI](https://github.com/vercel-labs/skills/blob/main/docs/commands.md) copies the skill files into Codex's skill directory:
 
 ```bash
-npx skills add https://github.com/strontiumg/polythink/tree/main/skill --agent codex --yes --copy
+npx skills add \
+  https://github.com/strontiumg/polythink/tree/main/skill \
+  --agent codex \
+  --yes \
+  --copy
 ```
 
 For an install shared across projects, add `--global`:
 
 ```bash
-npx skills add https://github.com/strontiumg/polythink/tree/main/skill --agent codex --global --yes --copy
+npx skills add \
+  https://github.com/strontiumg/polythink/tree/main/skill \
+  --agent codex \
+  --global \
+  --yes \
+  --copy
 ```
 
 The portable skill provides the PolyThink workflow. For native role profiles and supporting files, use the [full installer](docs/INSTALLATION.md). Other routes include the [manual chat pack](manual-chat/README.md) and the optional [provider API runtime](universal_runtime/README.md).
