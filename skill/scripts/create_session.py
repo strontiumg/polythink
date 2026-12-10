@@ -16,6 +16,13 @@ AGENTS = [
 ]
 JUDGES = ["pt-judge-logic", "pt-judge-evidence", "pt-judge-risk"]
 META_EVALUATOR = "pt-meta-evaluator"
+MODES = ("FOCUS", "SPRINT", "COUNCIL", "DEEP DIVE", "SDK PERSISTENT")
+LEGACY_MODES = {
+    "adaptive": "FOCUS",
+    "quick": "SPRINT",
+    "full v14": "COUNCIL",
+    "deep": "DEEP DIVE",
+}
 
 
 def slugify(value: str) -> str:
@@ -23,11 +30,23 @@ def slugify(value: str) -> str:
     return value[:56] or "task"
 
 
+def parse_mode(value: str) -> str:
+    key = value.strip().casefold().replace("_", " ").replace("-", " ")
+    aliases = {mode.casefold(): mode for mode in MODES}
+    aliases.update(LEGACY_MODES)
+    try:
+        return aliases[key]
+    except KeyError as exc:
+        raise argparse.ArgumentTypeError(
+            f"choose one of: {', '.join(MODES)}"
+        ) from exc
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--title", required=True, help="Short task title")
     parser.add_argument("--workspace", type=Path, default=Path.cwd())
-    parser.add_argument("--mode", choices=("FULL V14", "QUICK", "DEEP", "SDK PERSISTENT"), default="FULL V14")
+    parser.add_argument("--mode", type=parse_mode, choices=MODES, default="FOCUS")
     args = parser.parse_args()
 
     workspace = args.workspace.expanduser().resolve()
@@ -55,7 +74,7 @@ def main() -> int:
         src = templates / template_name
         (session / output_name).write_text(src.read_text(encoding="utf-8") if src.exists() else "", encoding="utf-8")
 
-    rounds = 1 if args.mode == "QUICK" else (3 if args.mode == "DEEP" else 2)
+    rounds = 1 if args.mode in ("FOCUS", "SPRINT") else (3 if args.mode == "DEEP DIVE" else 2)
     manifest = {
         "schema_version": "2.0",
         "session_id": session_id,

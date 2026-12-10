@@ -320,7 +320,7 @@ python3 security_audit.py
 python3 -m unittest discover -s tests -v
 ```
 
-In the host, ask for the adaptive default:
+In the host, ask for FOCUS:
 
 ```text
 Use PolyThink for this task.
@@ -329,7 +329,7 @@ Select the three most relevant specialists for an initial independent assessment
 Have them challenge the same Lead one by one.
 Require a Lead response, same-agent rebuttal, and Lead resolution.
 Run three fresh blind judges before finalizing.
-Escalate to the full ten-specialist, two-round review if risk or unresolved blockers justify it.
+Escalate to COUNCIL (the full ten-specialist, two-round review) if risk or unresolved blockers justify it.
 ```
 
 If only one agent responds and no subagents launch, check the host's subagent feature, permission settings, model support, and the installed role profiles.

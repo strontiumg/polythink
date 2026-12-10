@@ -2,13 +2,13 @@
 
 Use this pack when a chat surface cannot launch native subagents or load Agent Skills. It coordinates separate conversations manually; labeling sections as agents in one chat does not create independent agents.
 
-Use ADAPTIVE by default: one Lead and three complementary specialists, followed by three fresh blind judges, final Lead synthesis, and a process-only Meta-Evaluation. For ordinary uncertainty, add only the needed specialists, up to two. Use ten specialists and a second full round only when the user asks for FULL V14, a defined high-stakes trigger applies, a critical blocker appears, or material issues remain unresolved after five specialists.
+Use FOCUS by default: one Lead and three complementary specialists, followed by three fresh blind judges, final Lead synthesis, and a process-only Meta-Evaluation. For ordinary uncertainty, add only the needed specialists, up to two. Use ten specialists and a second full round only when the user asks for COUNCIL, a defined high-stakes trigger applies, a critical blocker appears, or material issues remain unresolved after five specialists.
 
 ## Chat layout
 
 - 1 Lead conversation: paste `LEAD-BOOTSTRAP.md` and keep the current plan here.
-- 3 specialist conversations for ADAPTIVE: choose complementary roles from `.polythink/agents/`.
-- Up to 10 specialist conversations for FULL V14 escalation.
+- 3 specialist conversations for FOCUS: choose complementary roles from `.polythink/agents/`.
+- Up to 10 specialist conversations for COUNCIL escalation.
 - 3 blind-judge conversations: start fresh chats only after the candidate and evidence register are ready. Do not share debate logs.
 
 ## Workflow

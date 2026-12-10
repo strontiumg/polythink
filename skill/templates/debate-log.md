@@ -3,7 +3,7 @@
 The same Lead handles every exchange. Every specialist gets an independent first position, a challenge, a Lead response, a same-agent rebuttal, and a Lead resolution before the next specialist advances.
 
 ## Review mode and panel
-- Mode (ADAPTIVE / QUICK / FULL V14 / DEEP):
+- Mode (FOCUS / SPRINT / COUNCIL / DEEP DIVE):
 - Selected specialists and why:
 - Specialists not activated and why:
 - Escalation triggers and added rounds/cost:
@@ -93,7 +93,7 @@ Fill only the selected specialists' sections below; mark every other role `not a
 
 ## Round 2 — full re-challenge of latest plan (when triggered)
 
-Record the same five stages for each participating specialist. The agent must verify whether prior objections were fixed and identify regressions or material new findings. List specialists not activated and why; use the full ten-agent roster only for FULL V14/DEEP or escalation.
+Record the same five stages for each participating specialist. The agent must verify whether prior objections were fixed and identify regressions or material new findings. List specialists not activated and why; use the full ten-agent roster only for COUNCIL/DEEP DIVE or escalation.
 
 ## Round 3 — optional
 
