@@ -196,8 +196,8 @@ async def run(args: argparse.Namespace) -> Path:
         resume_state.get("constraints") if resume_state else
         "No extra constraints provided; label assumptions."
     )
-    criteria_values = [criteria_value] if isinstance(criteria_value, str) and criteria_value else criteria_value
-    constraints_values = [constraints_value] if isinstance(constraints_value, str) and constraints_value else constraints_value
+    criteria_values = [criteria_value] if isinstance(criteria_value, str) and criteria_value else (criteria_value or [])
+    constraints_values = [constraints_value] if isinstance(constraints_value, str) and constraints_value else (constraints_value or [])
     task_spec = normalize_task_spec({
         "objective": problem,
         "success_criteria": criteria_values,
