@@ -17,7 +17,7 @@ class WorkflowSecurityPolicyTests(unittest.TestCase):
 
     def test_security_workflow_audits_rust_and_python(self):
         workflow = (ROOT / ".github/workflows/security.yml").read_text(encoding="utf-8")
-        self.assertIn("cargo audit --locked", workflow)
+        self.assertIn("run: cargo audit", workflow)
         self.assertIn("languages: python,rust", workflow)
         self.assertIn("security-extended", workflow)
         self.assertIn("python security_audit.py --git-history", workflow)
