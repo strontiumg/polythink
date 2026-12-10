@@ -15,6 +15,8 @@ One Lead owns the plan. Specialists challenge that same Lead individually. The L
 
 ## The Lead-agent exchange
 
+After independent assessments and before the Lead compares alternatives, it may select up to two disjoint specialist pairs whose views materially conflict or whose expertise complements. Each pair gets a bounded challenge, response, and final clarification using only the task and the two independent assessments; neither specialist sees Plan V0 in this step. The Lead records the exchange and considers it as advisory input. Skip pairing when it is unlikely to change the plan. Do not run all-to-all debate.
+
 Every specialist follows the same bilateral exchange:
 
 1. **Independent assessment:** the agent receives the original task and develops its own view before reading the Lead's plan.
@@ -24,7 +26,7 @@ Every specialist follows the same bilateral exchange:
 5. **Lead resolution:** the Lead records what changed, what did not, and why.
 6. **Versioned plan:** every material change is traceable to the exchange that caused it.
 
-The next specialist receives the latest plan version. Round two, when enabled, repeats the same structured exchange against the newest plan.
+The next specialist receives the latest plan version. Round two, when enabled, repeats the same structured exchange against the newest plan. Peer challenge never replaces independent first-pass analysis, Lead-directed rebuttals, or blind review.
 
 ## Specialist roster
 

@@ -364,6 +364,10 @@ resume_checkpoint = args.get("resume_checkpoint") or None
 run_evolution_review = bool(args.get("run_evolution_review", False))
 evolution_memory = args.get("evolution_memory", {}) or {}
 evolution_review = None
+peer_records = (resume_checkpoint or {}).get("peer_records", []) or []
+peer_summary = (resume_checkpoint or {}).get("peer_summary")
+peer_pairs = (resume_checkpoint or {}).get("peer_pairs", []) or []
+peer_stage_complete = bool((resume_checkpoint or {}).get("peer_stage_complete", False))
 
 checkpoint_state = {"disabled": False}
 
@@ -391,6 +395,10 @@ def make_state(status, round_number, current_plan, independent_results, debate_r
         "final_result": final_result,
         "meta_evaluation": meta_evaluation,
         "evolution_review": evolution_review,
+        "peer_pairs": peer_pairs,
+        "peer_records": peer_records,
+        "peer_summary": peer_summary,
+        "peer_stage_complete": peer_stage_complete,
         "context_continuity": "reconstructed_from_checkpoint" if resume_checkpoint else "live_workflow_handles",
     }
 
@@ -549,6 +557,41 @@ if not independent_results:
 else:
     log("Loaded independent specialist assessments from checkpoint.")
 
+# Select at most two useful pairs after independent thinking. Pair agents by
+# meaningful disagreement or complementary coverage; do not create an all-to-all debate.
+if not peer_stage_complete:
+    phase("Bounded specialist cross-challenge")
+    pair_selection = {"pairs": peer_pairs}
+    if not peer_pairs:
+        pair_selection = await lead(
+        "You are the fixed Lead. Review the independent assessments and select zero, one, or two pairs for a bounded peer challenge. "
+        "Choose only pairs with a material disagreement or complementary expertise likely to change the plan. Do not select an agent twice. "
+        "If no pairing has clear value, return no pairs and explain why. The specialists must not see Plan v0 in this phase.\n\n"
+        "Task:\n" + task + "\n\nAssessments:\n" + compact(independent_results, 16000),
+        schema={"type":"object","properties":{"pairs":{"type":"array","maxItems":2,"items":{"type":"object","properties":{"agent_a":{"type":"string","enum":[a[0] for a in AGENTS]},"agent_b":{"type":"string","enum":[a[0] for a in AGENTS]},"rationale":{"type":"string"}},"required":["agent_a","agent_b","rationale"],"additionalProperties":False}},"omission_reason":{"type":"string"}},"required":["pairs","omission_reason"],"additionalProperties":False},
+        )
+    pairs = pair_selection["pairs"]
+    peer_pairs = pairs
+    seen = set()
+    for p in pairs:
+        if any(r.get("agent_a") == p["agent_a"] and r.get("agent_b") == p["agent_b"] for r in peer_records):
+            continue
+        if p["agent_a"] == p["agent_b"] or p["agent_a"] in seen or p["agent_b"] in seen:
+            raise ValueError("Peer pairs must use distinct specialists")
+        seen.update((p["agent_a"],p["agent_b"]))
+        a_handle = next(h for spec,h in zip(AGENTS,specialists) if spec[0] == p["agent_a"])
+        b_handle = next(h for spec,h in zip(AGENTS,specialists) if spec[0] == p["agent_b"])
+        a_assessment, b_assessment = independent_results[p["agent_a"]], independent_results[p["agent_b"]]
+        peer_schema = {"type":"object","properties":{"position":{"type":"string","enum":["revise","maintain","uncertain"]},"reasoning":{"type":"string"},"evidence_or_falsifier":{"type":"string"},"remaining_disagreement":{"type":"string"}},"required":["position","reasoning","evidence_or_falsifier","remaining_disagreement"],"additionalProperties":False}
+        a_challenge = await a_handle("Bounded peer challenge. Do not see or infer the Lead's plan. Review only the original task and the other specialist's independent assessment. Identify one concrete disagreement or overlooked issue, supporting reasoning, and what could falsify it.\n\nTask: " + task + "\nOther assessment:\n" + compact(b_assessment), schema=peer_schema)
+        b_response = await b_handle("Respond once to this specialist's specific challenge. Reconsider your independent position, address evidence and trade-offs, and state remaining uncertainty. Do not defer to authority or force consensus.\n\nTask: " + task + "\nYour assessment:\n" + compact(b_assessment) + "\nChallenge:\n" + compact(a_challenge), schema=peer_schema)
+        a_response = await a_handle("Respond once to the peer's reply. State what you revise, maintain, or leave unresolved, with reasons. No further debate.\n\nYour assessment:\n" + compact(a_assessment) + "\nPeer response:\n" + compact(b_response), schema=peer_schema)
+        peer_records.append({**p,"challenge":a_challenge,"peer_response":b_response,"final_response":a_response})
+        await save_checkpoint(make_state("running", 1, current_plan, independent_results, debate_records, latest_round_records, completed_by_round), "peer-cross-challenge-pair")
+    peer_stage_complete = True
+    await save_checkpoint(make_state("running", 1, current_plan, independent_results, debate_records, latest_round_records, completed_by_round), "peer-cross-challenge")
+    peer_summary = await lead("Summarize these bounded peer exchanges as advisory evidence. Do not treat agreement as proof or change the plan without reasons. Preserve unresolved disagreement and use useful points during alternative-plan comparison.\n\n" + compact(peer_records), schema={"type":"object","properties":{"summary":{"type":"string"},"plan_adjustment":{"type":"string"},"unresolved_disagreement":{"type":"array","items":{"type":"string"}}},"required":["summary","plan_adjustment","unresolved_disagreement"],"additionalProperties":False})
+
 if not alternatives:
     phase("Alternative plan competition")
     alternatives = await lead(
@@ -561,7 +604,7 @@ if not alternatives:
         "\n\nSuccess criteria:\n" + str(success_criteria) +
         "\n\nConstraints:\n" + str(constraints) +
         "\n\nPlan v0:\n" + current_plan +
-        "\n\nIndependent specialist positions:\n" + compact(independent_results, 16000),
+        "\n\nIndependent specialist positions:\n" + compact(independent_results, 16000) + "\n\nBounded peer challenges:\n" + compact({"records": peer_records, "synthesis": peer_summary}),
         schema=ALTERNATIVES_SCHEMA,
     )
     previous_plan = current_plan

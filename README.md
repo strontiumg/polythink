@@ -1,12 +1,44 @@
 # PolyThink
 
+An installable, budget-aware multi-agent workflow for plans that need independent challenge, evidence checks, and one clear decision owner.
+
+## Quick start
+
+### Install the portable skill for Codex
+
+Run this from the project where you want to use PolyThink. It installs the portable skill for the current project; it does not create the full set of native role profiles.
+
+Requires [Node.js 22.20 or later](https://github.com/vercel-labs/skills). The [Agent Skills CLI](https://github.com/vercel-labs/skills/blob/main/docs/commands.md) copies the skill files into Codex's skill directory:
+
+```bash
+npx skills add \
+  strontiumg/polythink \
+  --skill polythink \
+  --agent codex \
+  --yes \
+  --copy
+```
+
+For an install shared across projects, add `--global`:
+
+```bash
+npx skills add \
+  strontiumg/polythink \
+  --skill polythink \
+  --agent codex \
+  --global \
+  --yes \
+  --copy
+```
+
+The portable skill provides the PolyThink workflow. For native role profiles and supporting files, use the [full installer](docs/INSTALLATION.md). Other routes include the [manual chat pack](manual-chat/README.md) and the optional [provider API runtime](universal_runtime/README.md).
+
 <p align="center">
   <img src="assets/polythink-banner.svg" alt="PolyThink — Many perspectives. One stronger decision." width="100%" />
 </p>
 
 <p align="center">
-  <strong>Many perspectives. One stronger decision.</strong><br/>
-  A portable, budget-aware multi-agent system for plans that need scrutiny, evidence, and a clear decision owner.
+  <strong>Many perspectives. One stronger decision.</strong>
 </p>
 
 <p align="center">
@@ -30,7 +62,7 @@
 
 Most multi-agent workflows collect answers and average the opinions. PolyThink gives final responsibility to one **Lead Thinker** and asks a small, task-selected panel to challenge one evolving plan.
 
-The default review uses three specialists. Each independently analyzes the task, then challenges the Lead, responds to the Lead's answer, and lets the Lead resolve the rebuttal. Three fresh judges audit the candidate without seeing the debate. The Lead makes the final call and keeps unresolved disagreement visible.
+The default review uses three specialists. Each independently analyzes the task. When two assessments materially conflict or offer useful complementary expertise, the Lead can pair up to two specialists for a short peer challenge before comparing alternatives. Specialists then challenge the Lead one at a time, rebut the Lead's response, and let the Lead resolve the exchange. Three fresh judges audit the candidate without seeing the debate. The Lead makes the final call and keeps unresolved disagreement visible.
 
 High-stakes decisions, material blockers, and explicit requests can escalate to the full ten-specialist process. The default stays lighter when the extra panel is unlikely to change the result.
 
@@ -38,7 +70,8 @@ High-stakes decisions, material blockers, and explicit requests can escalate to 
 flowchart TD
     U["Task, constraints, budget"] --> L["Lead creates Plan v0"]
     L --> S["3 selected specialists think independently"]
-    S --> A["Compare viable alternatives"]
+    S --> X["Up to 2 bounded peer challenges when useful"]
+    X --> A["Compare viable alternatives"]
     A --> D["Sequential challenge ↔ Lead response"]
     D --> B["Same specialist rebuts"]
     B --> P["Lead resolves and versions one plan"]
@@ -53,6 +86,7 @@ flowchart TD
 
 - **One decision owner:** a fixed Lead keeps the plan coherent and answers each challenge.
 - **Independent starts:** specialists see the original task before they see the Lead's plan.
+- **Targeted peer challenge:** up to two useful specialist pairs can surface disagreement before Lead debate; no all-to-all round.
 - **Real rebuttals:** each selected specialist gets to challenge the Lead's response.
 - **Evidence over agreement:** claims retain source, status, uncertainty, and next action.
 - **Fresh blind review:** three judges check logic, evidence, and risk independently.
@@ -62,20 +96,7 @@ flowchart TD
 
 PolyThink does not guarantee correctness or claim that more agents automatically produce better results. See the benchmark plan for the evidence required before making quality or market-superiority claims.
 
-## Quick start
-
-### Install the portable skill
-
-From the project where you want to use PolyThink, install the skill with the [Agent Skills CLI](https://github.com/vercel-labs/skills):
-
-```bash
-npx skills add https://github.com/strontiumg/polythink/tree/main/skill \
-  --agent codex --agent claude-code --agent cursor --yes --copy
-```
-
-Add other supported agents with additional `--agent` options. Use `--global` to install for your user instead of the current project. Check the [platform guide](docs/PLATFORM-COMPATIBILITY.md) for current adapter support and host-specific limits.
-
-### Install the complete package
+## Install the complete package
 
 The full installer also creates native agent profiles, role cards, references, templates, and optional runtime files:
 
@@ -85,9 +106,9 @@ cd polythink
 python3 install.py --platform codex --scope global
 ```
 
-Replace `codex` with `all` or another built-in adapter. See [Installation](docs/INSTALLATION.md) for workspace installs and cleanup.
+Replace `codex` with `all` or another built-in adapter. See [Installation](docs/INSTALLATION.md) for workspace installs and cleanup. See the [platform guide](docs/PLATFORM-COMPATIBILITY.md) for supported adapters and host-specific limits.
 
-### Try it
+## Try it
 
 ```text
 Use PolyThink to challenge this plan. Keep the review proportional to the stakes.

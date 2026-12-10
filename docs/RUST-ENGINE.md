@@ -23,14 +23,15 @@ The fixed task Lead owns the single evolving plan:
 
 1. Lead creates Plan V0 without seeing specialist answers.
 2. Ten specialists independently assess the original task.
-3. Lead compares distinct approaches and creates an improved plan.
-4. Each specialist challenges the same Lead individually; Lead responds; the same specialist rebuts; Lead resolves and revises the plan.
-5. The ten specialists complete a second full debate round when `rounds=2`.
-6. Three fresh blind judges inspect the candidate independently.
+3. The Lead may select up to two specialist pairs for bounded peer challenge based on material disagreement or complementary expertise; the pair sees only the task and independent assessments, not Plan V0.
+4. Lead compares distinct approaches and creates an improved plan using peer notes as advisory input.
+5. Each specialist challenges the same Lead individually; Lead responds; the same specialist rebuts; Lead resolves and revises the plan.
+6. The ten specialists complete a second full debate round when `rounds=2`.
+7. Three fresh blind judges inspect the candidate independently.
 7. The same Lead resolves judge findings and writes the final plan.
 8. The process-only Meta-Evaluator reviews the debate, but cannot change the task decision.
 
-A two-round run makes approximately **97 provider calls**. Actual spend depends on model route, input context, output length and provider prices. The MCP tool requires `cost_authorized: true`, set only after explicit user approval.
+A two-round run makes approximately **97 provider calls before peer review**, plus one Lead pair-selection call and up to six specialist calls for two peer pairs (about 104 total at maximum). Actual spend depends on model route, input context, output length and provider prices. The MCP tool requires `cost_authorized: true`, set only after explicit user approval.
 
 ## Evolution Council and proposal lifecycle
 
