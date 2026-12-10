@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "task_agents": [
+    "pt-systems-architect",
+    "pt-research-evidence",
+    "pt-domain-specialist",
+    "pt-quantitative-analyst",
+    "pt-user-operator",
+    "pt-red-team",
+    "pt-contrarian",
+    "pt-experiment-designer",
+    "pt-risk-auditor",
+    "pt-simplicity-optimizer"
+  ],
+  "judges": [
+    "pt-judge-logic",
+    "pt-judge-evidence",
+    "pt-judge-risk"
+  ],
+  "meta_evaluator": "pt-meta-evaluator"
+}
