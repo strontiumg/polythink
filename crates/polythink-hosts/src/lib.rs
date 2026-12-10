@@ -403,7 +403,11 @@ mod tests {
                 .unwrap();
         assert_eq!(value["mcp"]["servers"]["polythink"]["type"], "local");
         assert!(value["mcp"]["servers"]["polythink"]["command"].is_array());
-        assert!(value["mcp"]["servers"]["polythink"].get("enabled").is_none());
+        assert!(
+            value["mcp"]["servers"]["polythink"]
+                .get("enabled")
+                .is_none()
+        );
         assert_eq!(
             value["mcp"]["servers"]["polythink"]["cwd"].as_str(),
             Some(
