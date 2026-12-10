@@ -6,7 +6,7 @@ The root agent remains the one Lead Thinker. Ten core agents maintain specialist
 
 ## Bounded specialist cross-challenge
 
-After independent assessments and before Lead-versus-specialist debate, the Lead may select up to two pairs of specialists whose independent conclusions materially conflict or whose expertise is complementary. This step is optional in QUICK and may be omitted when no useful pairing exists. Do not run an all-to-all debate.
+After independent assessments and before Lead-versus-specialist debate, the Lead may select up to two pairs of specialists whose independent conclusions materially conflict or whose expertise is complementary. This step is optional in SPRINT and may be omitted when no useful pairing exists. Do not run an all-to-all debate.
 
 Each selected pair receives the original task, constraints, success criteria, and the two assessments only. One specialist challenges; the other responds; the first gives one final clarification. They identify a specific disagreement, strongest reasoning or evidence, what would change their view, and any remaining uncertainty. They do not see the Lead's baseline plan during this step. The Lead records the exchange, then uses it alongside all independent assessments to revise the working plan before the existing sequential Lead debate.
 
@@ -26,7 +26,7 @@ The next agent always sees the latest plan and relevant decision history. Keep o
 
 ## Round 2 is a complete debate round
 
-Each participating agent revisits the latest plan with its previous concerns and the resolution history. It then repeats the complete five-stage exchange. Do not reduce Round 2 to a single request for approval. Round 3 requires an explicit high-impact justification. The Lead records the selected panel and why each specialist was activated; the full ten-agent roster is reserved for FULL V14/DEEP or escalation.
+Each participating agent revisits the latest plan with its previous concerns and the resolution history. It then repeats the complete five-stage exchange. Do not reduce Round 2 to a single request for approval. Round 3 requires an explicit high-impact justification. The Lead records the selected panel and why each specialist was activated; the full ten-agent roster is reserved for COUNCIL/DEEP DIVE or escalation.
 
 ## Argument quality test
 

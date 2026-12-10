@@ -24,11 +24,11 @@ The benchmark file defines ten cases across three splits:
 
 The suite should be expanded with real tasks from the user's domains. Do not claim that ten synthetic cases provide statistically reliable generalization. The evaluator defaults to at least three paired cases in each split.
 
-## Evaluating the adaptive default
+## Evaluating the FOCUS default
 
-The three-specialist ADAPTIVE protocol is a candidate improvement over the previous ten-specialist, two-round default; it is not yet a proven quality or market-performance win. Compare both modes on the same suite, with identical model versions, tools, task inputs, context/time limits, and blinded scoring. Keep the suite and holdout rubrics hidden from the skill during each run. Record panel size, rounds, tool calls, cost, latency, quality, critical errors, unsupported claims, and judge findings for every case.
+The three-specialist FOCUS protocol is a candidate improvement over the COUNCIL mode's ten-specialist, two-round review; it is not yet a proven quality or market-performance win. Compare both modes on the same suite, with identical model versions, tools, task inputs, context/time limits, and blinded scoring. Keep the suite and holdout rubrics hidden from the skill during each run. Record panel size, rounds, tool calls, cost, latency, quality, critical errors, unsupported claims, and judge findings for every case.
 
-Use the bundled evaluator's gates before claiming the adaptive mode retains quality while reducing cost: holdout quality must improve by at least 1 point, or stay within 0.5 points while holdout mean cost falls by at least 5%; regression quality may not fall by more than 1 point; critical errors and unsupported claims may not increase; overall success may not drop more than 2 percentage points; and the configured cost/latency limits must pass. The ten-case starter suite is only an initial signal. Add blinded, representative tasks from real user domains and repeat with multiple runs before making broad superiority claims. A market comparison also requires pinning each competitor skill version and granting equal models, tools, budgets, and scoring.
+Use the bundled evaluator's gates before claiming FOCUS retains quality while reducing cost: holdout quality must improve by at least 1 point, or stay within 0.5 points while holdout mean cost falls by at least 5%; regression quality may not fall by more than 1 point; critical errors and unsupported claims may not increase; overall success may not drop more than 2 percentage points; and the configured cost/latency limits must pass. The ten-case starter suite is only an initial signal. Add blinded, representative tasks from real user domains and repeat with multiple runs before making broad superiority claims. A market comparison also requires pinning each competitor skill version and granting equal models, tools, budgets, and scoring.
 
 ## Result format
 

@@ -125,10 +125,10 @@ and give Codex a versioned plan with one check that can confirm the change.
 
 | Mode | Use when | Review |
 |---|---|---|
-| **ADAPTIVE** (default) | A meaningful decision or plan benefits from challenge | 3 task-selected specialists, complete rebuttal cycles, 3 blind judges |
-| **QUICK** | The user asks for lower cost or faster guidance | 2 specialists and concise verification; omissions are disclosed |
-| **FULL V14** | The user requests full review or risk/blockers justify escalation | 10 specialists, two complete rounds, evidence review, 3 blind judges |
-| **DEEP** | High-impact uncertainty needs more investigation | FULL V14 plus deeper evidence and focused experiments |
+| **FOCUS** (default) | A meaningful decision or plan benefits from challenge | 3 task-selected specialists, complete rebuttal cycles, 3 blind judges |
+| **SPRINT** | The user asks for lower cost or faster guidance | 2 specialists and concise verification; omissions are disclosed |
+| **COUNCIL** | The user requests full review or risk/blockers justify escalation | 10 specialists, two complete rounds, evidence review, 3 blind judges |
+| **DEEP DIVE** | High-impact uncertainty needs more investigation | COUNCIL plus deeper evidence and focused experiments |
 
 Routine, low-risk tasks can use direct reasoning without a panel. Paid provider calls always need explicit cost authorization.
 
@@ -165,7 +165,7 @@ Read [SECURITY.md](SECURITY.md) before using private code or sensitive task data
 
 ## Current status
 
-The portable skill's ADAPTIVE protocol is implemented. The Rust preview currently exposes a fixed full-roster workflow through MCP; it does not yet implement the skill's three-specialist ADAPTIVE selection. The legacy Antigravity SDK runner also uses the full roster. Live provider validation requires configured credentials and a separately authorized request.
+The portable skill's FOCUS protocol is implemented. The Rust preview currently exposes a fixed full-roster workflow through MCP; it does not yet implement the skill's three-specialist FOCUS selection. The legacy Antigravity SDK runner also uses the full roster. Live provider validation requires configured credentials and a separately authorized request.
 
 The Evolution Engine includes a starter benchmark suite with core, holdout, and regression cases. The suite documents paired comparison gates, but it is not proof of statistical significance or superiority over other products. See [benchmark requirements](skill/benchmarks/README.md).
 

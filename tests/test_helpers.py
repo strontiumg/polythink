@@ -24,12 +24,33 @@ class HelperTests(unittest.TestCase):
             self.assertTrue((session / "checkpoint.json").is_file())
             manifest = json.loads((session / "manifest.json").read_text())
             self.assertEqual(manifest["schema_version"], "2.0")
+            self.assertEqual(manifest["mode"], "FOCUS")
+            self.assertEqual(manifest["rounds_planned"], 1)
             self.assertEqual(len(manifest["expected_agents"]), 10)
             self.assertEqual(len(manifest["expected_judges"]), 3)
             validation = subprocess.run([
                 sys.executable, str(ROOT / "skill/scripts/validate_session.py"), str(session),
             ], capture_output=True, text=True)
             self.assertEqual(validation.returncode, 0, validation.stdout + validation.stderr)
+
+    def test_session_mode_names_and_legacy_aliases(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for raw_mode, mode, rounds in (
+                ("SPRINT", "SPRINT", 1),
+                ("COUNCIL", "COUNCIL", 2),
+                ("deep-dive", "DEEP DIVE", 3),
+                ("adaptive", "FOCUS", 1),
+                ("quick", "SPRINT", 1),
+                ("full v14", "COUNCIL", 2),
+                ("deep", "DEEP DIVE", 3),
+            ):
+                proc = subprocess.run([
+                    sys.executable, str(ROOT / "skill/scripts/create_session.py"),
+                    "--title", f"Mode {raw_mode}", "--workspace", tmp, "--mode", raw_mode,
+                ], capture_output=True, text=True, check=True)
+                manifest = json.loads((Path(proc.stdout.strip()) / "manifest.json").read_text())
+                self.assertEqual(manifest["mode"], mode)
+                self.assertEqual(manifest["rounds_planned"], rounds)
 
     def test_confidence_calibration_rejects_non_probability(self):
         with tempfile.TemporaryDirectory() as tmp:
