@@ -4,6 +4,8 @@
 
 ## Context, objective, success criteria, and constraints
 
+## Review mode, selected specialists, and escalation rationale
+
 ## Plan v0 and alternatives considered
 
 ## Selected plan and rationale
@@ -23,6 +25,10 @@
 ## Risks, mitigations, and residual exposure
 
 ## Reversibility, checkpoints, approvals, and stop conditions
+
+## PolyThink Owner Review status and approved plan version
+
+## Chat-to-Codex handoff stage, approval reference, and execution evidence
 
 ## Unresolved uncertainty and what would change the decision
 

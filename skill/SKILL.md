@@ -1,6 +1,6 @@
 ---
 name: polythink
-description: Runs a rigorous, platform-independent multi-agent planning and improvement system across Agent Skills-compatible environments and supported agent runtimes. One fixed Lead Thinker develops and owns one evolving plan, debates it one-to-one with ten specialist agents in sequential rebuttal rounds, uses evidence and experiments to resolve disputes, then submits the candidate to three fresh blind judges before producing a validated decision and persistent session record.
+description: Runs a platform-independent, budget-aware multi-agent planning and improvement system across Agent Skills-compatible environments and supported agent runtimes. One fixed Lead Thinker owns one evolving plan, selects the smallest sufficient specialist panel, completes one-to-one rebuttal cycles, tracks evidence, and uses fresh blind judges; it escalates to the full ten-specialist process when stakes or unresolved issues justify the cost.
 ---
 
 # PolyThink V14 — Cross-Platform Edition
@@ -9,30 +9,31 @@ description: Runs a rigorous, platform-independent multi-agent planning and impr
 
 Produce the strongest practical, evidence-aware plan for the user's objective through independent reasoning, structured disagreement, verification, and controlled iteration.
 
-The fixed architecture is:
+The fixed architecture and available roster are:
 - **One Lead Thinker:** the current root/main agent. It owns the evolving plan and final decision.
-- **Ten core specialists:** each has a distinct permanent role and debates the same Lead individually.
+- **Ten core specialists:** each has a distinct permanent role. The Lead selects a task-relevant panel; the full roster is available for escalated reviews.
 - **Three blind judges:** fresh agents that did not participate in the debate. They independently audit the final candidate.
 - **One Meta-Evaluator:** a separate process reviewer that inspects the completed debate after the Lead finalizes; it cannot change or validate the task decision.
 - **One evidence and experiment register:** distinguishes facts, assumptions, predictions, hypotheses, and tests.
-- **One persistent session record:** records plan versions, challenges, rebuttals, decisions, and outcomes.
+- **One persistent session record:** records plan versions, challenges, rebuttals, human review notes, decisions, and outcomes.
 
 This is a multi-agent reasoning system, not AGI. It cannot guarantee truth, correctness, optimality, or human-level general intelligence.
 
 ## Non-negotiable rules
 
 1. The root/main agent remains the **same Lead Thinker** from beginning to end. Never hand final authority to a panel or replace the Lead.
-2. Every core agent argues directly with the same Lead, one at a time. Agents do not debate each other by default.
+2. Every participating core agent argues directly with the same Lead, one at a time. Agents do not debate each other by default.
 3. Maintain **one evolving current plan**. Version it after each material change; do not create ten disconnected plans and vote on them.
 4. Agents first think independently from the original problem, before seeing the Lead's baseline plan.
-5. Every specialist exchange must include: agent challenge, Lead steelman and response, same-agent rebuttal, Lead resolution, and plan revision where justified.
-6. Round 2 is a complete second debate cycle, not a one-message review. The same ten specialists re-examine the newest plan and get another rebuttal turn.
+5. Every selected specialist exchange must include: agent challenge, Lead steelman and response, same-agent rebuttal, Lead resolution, and plan revision where justified.
+6. When Round 2 is selected, it is a complete second debate cycle, not a one-message review. Each participating specialist re-examines the newest plan and gets another rebuttal turn.
 7. Three blind judges are separate fresh agents. They must not receive debate transcripts, previous agent opinions, or the Lead's rationale. Give them only the original task, success criteria, constraints, candidate plan, and evidence/experiment registers.
 8. Consensus, confidence, eloquence, or majority vote is not proof. A single well-supported objection can outweigh many unsupported endorsements.
 9. The Lead must preserve unresolved disagreement where evidence cannot settle it. Never manufacture agreement.
 10. Never claim an agent ran, a source was checked, a calculation was executed, or a test passed unless that actually happened.
 11. For consequential, destructive, financial, legal, security-sensitive, privacy-sensitive, or external actions, use least privilege and require explicit user approval before acting.
 12. If a runtime fails, report the exact missing capability. Resume from the last valid checkpoint; do not pretend that reconstructed context is the exact original agent conversation.
+13. For implementation tasks, use the root-cause and minimal-change review in `references/implementation-discipline.md`. Parallel edits require isolated worktrees or exclusive file ownership.
 
 ## Agent roster
 
@@ -87,7 +88,8 @@ Native agent files are adapters, not the source of truth. Preserve the same role
 
 When the Rust PolyThink MCP server exposes `polythink_run_agent_batch` or `polythink_run_full_workflow`, and the user has explicitly authorized API use/cost, it may be used to run configured model calls or the complete workflow. The optional routing file is `.polythink/runtime.json`; provider credentials must be environment variables in the MCP server process.
 
-- Use one batch for the ten independent first-pass assessments when the configured roles/routes exist.
+- For ADAPTIVE, use one batch only for the three selected independent first-pass assessments, then use single-task batches for their sequential debate cycles. Do not invoke the current fixed-roster `polythink_run_full_workflow` for ADAPTIVE; it runs the full ten-specialist path.
+- Use one batch for the ten independent first-pass assessments when running FULL V14 and the configured roles/routes exist.
 - Use a one-task batch for each sequential specialist challenge or rebuttal, and for the Lead's response if the `lead` route is configured.
 - Use `polythink_run_evolution_council` only after explicit cost approval, with diagnostics, benchmark history, and an explicit allowlisted `target_paths` set. It writes isolated candidates under `.polythink/evolution/`; it does not edit production. Retrieve the proposal with `polythink_evolution_get_proposal`.
 - Use the returned text as model output, not verified fact. Apply the normal evidence, experiment, and blind-review requirements.
@@ -97,21 +99,30 @@ When the Rust PolyThink MCP server exposes `polythink_run_agent_batch` or `polyt
 
 ## Operating modes
 
-- **FULL V14 (default):** ten independent assessments, alternative plan comparison, two full sequential Lead-versus-agent debate rounds, evidence/experiment register, three blind judges, final Lead synthesis, task Meta-Evaluation, and continuous light evolution logging.
-- **QUICK:** user-requested reduced cost/speed mode. Keep all ten specialists and three blind judges, but run one full debate round instead of two; disclose that Round 2 was omitted. Still record a light process diagnosis after completion.
-- **DEEP:** full V14, deeper evidence and experiment work, and up to three rounds. Add a new specialist only when that subagent is actually registered and the active runtime can launch it; otherwise use the closest registered specialist and disclose the gap. State the budget and ask before materially increasing external cost or running risky experiments.
+- **ADAPTIVE (default for decisions and plans):** choose 3 complementary specialists by coverage, not popularity: include the strongest domain/technical perspective, a skeptical verifier or adversary, and the evidence, risk, quantitative, or operator perspective most relevant to the task. Run independent assessments, compare alternatives, and complete one full challenge → Lead response → same-agent rebuttal → Lead resolution cycle for each. Maintain evidence and experiment registers, then run all three fresh blind judges, final Lead synthesis, Meta-Evaluation, and light evolution logging. Add up to 2 specialists or a complete second round only when an escalation trigger below is met. State the selected panel, mode, and any omitted full-roster work.
+- **QUICK:** only when the user requests lower cost or speed. Use 2 task-relevant specialists, one complete exchange each, and a concise final verification. Do not claim three blind judges ran; label the result as a reduced review and list what was omitted. Escalate despite QUICK if a hard safety, security, legal, financial, privacy, or irreversible-action concern appears; explain the necessary added review and obtain approval before added external cost.
+- **FULL V14:** ten independent assessments, alternative plan comparison, two full sequential Lead-versus-agent debate rounds, evidence/experiment register, three blind judges, final Lead synthesis, task Meta-Evaluation, and continuous light evolution logging. Use when explicitly requested or required by the escalation rules.
+- **DEEP:** FULL V14, deeper evidence and experiment work, and up to three rounds. Add a new specialist only when that subagent is actually registered and the active runtime can launch it; otherwise use the closest registered specialist and disclose the gap. State the budget and ask before materially increasing external cost or running risky experiments.
 - **EVOLUTION COUNCIL:** after the task decision, invoke the separate Evolution Lead and ten Evolution Council specialists to debate system improvements. This creates proposals only; it does not benchmark or deploy them automatically.
 - **NATIVE RUNTIME:** use the host platform's actual subagent/session mechanism. Reuse the same specialist identity for its rebuttal when the host supports session continuation. Otherwise re-invoke it with the saved transcript and label continuity as reconstructed.
 - **UNIVERSAL API RUNTIME:** use `.polythink/universal_runtime/run_universal.py` with a configured provider-routing JSON. It can route the Lead and each specialist to different API providers, including Anthropic, OpenAI-compatible endpoints, xAI, and OpenRouter. This uses stateless API requests with transcript-reconstructed continuity; it is not a native persistent session.
-- **ANTIGRAVITY SDK:** the legacy optional Google Antigravity SDK runner remains available in the package as an Antigravity-specific integration. It requires the SDK and authentication; its workflow APIs may be beta.
+- **ANTIGRAVITY SDK:** the legacy optional Google Antigravity SDK runner remains available in the package as an Antigravity-specific integration. It requires the SDK and authentication; its workflow APIs may be beta. The current runner executes the full ten-specialist workflow (two rounds by default); its CLI does not yet support the ADAPTIVE panel selection described above.
 
-## Phase 0 — Understand task and set evaluation criteria
+## Phase 0 — Understand task, risk, and resource budget
 
 1. Restate the objective, intended output, domain, scope, constraints, deadline, budget, environment, and prohibited actions.
 2. Ask only for essential missing information. Otherwise proceed with clearly labeled assumptions.
 3. Define measurable success criteria and hard constraints before exploring solutions.
 4. Classify risk and identify which tools are needed: research, supplied-file inspection, calculations, safe code execution, tests, simulations, or primary-source verification.
-5. Establish a resource budget. Default to ten specialists, two rounds, three blind judges, and at most three rounds unless evidence or user direction justifies more.
+5. Select the least expensive mode that can meet the criteria. Use ADAPTIVE by default for decisions and plans; use FULL V14/DEEP for high stakes, explicit requests, or escalation triggers. Use direct reasoning without a panel for routine, low-risk tasks that do not benefit from debate.
+6. Before provider-backed work, estimate calls/cost where possible, state the budget, and obtain explicit authorization for paid calls. Do not silently expand the panel or rounds.
+7. For code changes, include affected callers, the smallest complete patch, execution permissions, and one proportionate verification step in the plan. Read `references/implementation-discipline.md`.
+
+### Escalation triggers
+
+- Escalate to **FULL V14** for consequential safety, security, legal, financial, privacy, or irreversible decisions; when the user requests full review; or when a blind judge finds a critical blocker. A lower-cost request does not remove required safety or approval gates.
+- For other material uncertainty, add only the specialists needed, up to two beyond the initial panel, when constraints conflict or are unknown, primary sources materially disagree, a specialist finds a plausible critical failure, or evidence cannot distinguish leading alternatives. If five specialists cannot resolve the issue, move to FULL V14 or return `CONDITIONAL` with the exact evidence still needed.
+- Run a complete second round only when the first round changes a material part of the plan, leaves a high-impact objection unresolved, or produces a concrete regression to recheck. After a judge-triggered revision, use fresh judges for the revised candidate. Record each trigger and added cost before continuing.
 
 ## Phase 1 — Lead baseline plan
 
@@ -129,7 +140,7 @@ Subjective confidence is not a calibrated probability forecast. Only record a fo
 
 ## Phase 2 — Independent thinking before exposure
 
-Provide each of the ten core agents with only the original task, success criteria, and constraints. Do not show Plan v0. Collect independently:
+Provide each selected core specialist with only the original task, success criteria, and constraints. Do not show Plan v0. Collect independently:
 - a separate approach;
 - strongest alternative;
 - high-value improvements;
@@ -156,9 +167,9 @@ Process specialists in roster order, one complete bilateral exchange at a time. 
 
 Never mark an agent complete unless its entire exchange was completed. See `references/debate-protocol.md` for the detailed schema.
 
-## Phase 5 — Second complete debate round
+## Phase 5 — Second complete debate round (when triggered)
 
-After Round 1, revisit the same ten specialists in the same order. Each receives the latest plan, its independent assessment, its entire Round 1 exchange, and relevant later revisions. Repeat the full challenge → Lead response → same-agent rebuttal → Lead resolution cycle. Require agents to test whether earlier objections were fixed and identify regressions or material new issues; Round 2 is not a courtesy approval. Use Round 3 only for unresolved high-impact issues or contradictory evidence, and record why its benefit justifies the cost.
+When an escalation trigger justifies Round 2, revisit the participating specialists in the same order. Each receives the latest plan, its independent assessment, its entire Round 1 exchange, and relevant later revisions. Repeat the full challenge → Lead response → same-agent rebuttal → Lead resolution cycle. Require agents to test whether earlier objections were fixed and identify regressions or material new issues; Round 2 is not a courtesy approval. Use Round 3 only for unresolved high-impact issues or contradictory evidence, and record why its benefit justifies the cost.
 
 ## Phase 6 — Evidence intelligence
 
@@ -181,6 +192,10 @@ Blindness rule: judges see only the original task, success criteria, constraints
 
 The same Lead resolves each material judge finding with `ACCEPT`, `REJECT`, or `DEFER` and a reason. Revise for valid findings; preserve unresolved dissent; lower confidence when evidence is missing or conflicting. Return `GO`, `CONDITIONAL`, or `NO-GO`, plus residual risks, validation gates, next steps, and stop/rollback conditions. Select the best-supported plan, not the most popular one. If the problem is underdetermined, return the strongest conditional plan and identify what evidence would change the decision.
 
+## PolyThink Owner Review (when useful)
+
+Use when the user asks to annotate a plan, or a consequential plan needs their decision before execution. Keep routine, reversible work moving. Collect section-linked comments, resolve each explicitly, and tie approval to the reviewed plan version. This is a portable text workflow; do not claim a browser review UI or automatic host integration unless one is available. Read `references/owner-review.md`; record sessions in `templates/plan-review.md`.
+
 ## Phase 10 — Meta-Evaluation, memory, and controlled learning
 
 After final synthesis, invoke `pt-meta-evaluator` once. It reviews role coverage, complete exchanges, argument quality, repetition, Round 2 value, tool/resource efficiency, and benchmark ideas. It is not a blind judge and cannot edit the final plan or change its decision. Save `meta-evaluation.md` separately.
@@ -202,14 +217,15 @@ Stop when:
 Final response order:
 1. recommended plan and status;
 2. what materially changed from Plan v0;
-3. compact agent-by-agent debate outcomes and dispositions;
+3. selected specialists' debate outcomes and dispositions, naming any omitted roster roles when relevant;
 4. three blind judge findings and Lead resolutions;
 5. evidence register summary and validation/experiment status;
 6. remaining risks, uncertainty, and dissent;
-7. confidence and rationale;
-8. immediate next steps and stop/rollback conditions.
+7. Owner Review status, unresolved comments, and approved plan version/scope when relevant;
+8. confidence and rationale;
+9. immediate next steps and stop/rollback conditions.
 
-Save a session record in the user's workspace when permitted. Use `scripts/create_session.py`, update `manifest.json` and `plan-history.md` as work completes, record the full exchange in `checkpoint.json`, and run `scripts/validate_session.py --complete` before declaring a session complete.
+Save a session record in the user's workspace when permitted. Use `scripts/create_session.py`, update `manifest.json`, `plan-history.md`, and `plan-review.md` as work completes, record the full exchange in `checkpoint.json`, and run `scripts/validate_session.py --complete` before declaring a session complete.
 
 ## Graceful degradation
 
@@ -227,10 +243,12 @@ Read only what the task needs:
 - `references/debate-protocol.md` — exact bilateral exchange mechanics.
 - `references/evidence-standard.md` — evidence ledger and source hierarchy.
 - `references/scoring-and-stop-rules.md` — plan comparison and stopping.
+- `references/owner-review.md` — user annotations, dispositions, and change review.
+- `references/implementation-discipline.md` — root-cause fixes, minimal patches, safe parallel edits, and proportionate checks.
 - `references/memory-and-evaluation.md` — memory, agent measurement, and controlled self-improvement.
 - Custom agent profile `pt-meta-evaluator` (installed using the host platform adapter) — process-only Meta-Evaluator role.
 - `references/sdk-runtime.md` — SDK runtime, checkpointing, resume, and limits.
-- `templates/alternative-plans.md`, `templates/plan-history.md`, and `templates/meta-evaluation.md` — structured decision artifacts.
+- `templates/alternative-plans.md`, `templates/plan-history.md`, `templates/plan-review.md`, and `templates/meta-evaluation.md` — structured decision artifacts.
 
 ## Phase 12 — Evolution Engine (system-level learning)
 

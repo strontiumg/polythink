@@ -6,7 +6,7 @@ The root agent remains the one Lead Thinker. Ten core agents maintain specialist
 
 ## Required bilateral exchange
 
-Every core specialist completes all five stages before the next specialist is activated:
+Every participating core specialist completes all five stages before the next specialist is activated:
 
 1. **Challenge:** Name the exact plan element, strongest objection, evidence/reasoning, proposed better alternative, trade-offs, falsifier, and 0..1 subjective confidence.
 2. **Lead response:** Steelman the objection first. Answer every material point. Disposition each point as ACCEPT / REJECT / PARTIALLY ACCEPT / DEFER with reasons. Return the complete plan.
@@ -18,7 +18,7 @@ The next agent always sees the latest plan and relevant decision history. Keep o
 
 ## Round 2 is a complete debate round
 
-Each agent revisits the latest plan with its previous concerns and the resolution history. It then repeats the complete five-stage exchange. Do not reduce Round 2 to a single request for approval. Round 3 requires an explicit high-impact justification.
+Each participating agent revisits the latest plan with its previous concerns and the resolution history. It then repeats the complete five-stage exchange. Do not reduce Round 2 to a single request for approval. Round 3 requires an explicit high-impact justification. The Lead records the selected panel and why each specialist was activated; the full ten-agent roster is reserved for FULL V14/DEEP or escalation.
 
 ## Argument quality test
 
