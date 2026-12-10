@@ -32,62 +32,20 @@ jobs:
       contents: read
     steps:
       - name: Check out repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
       - name: Install stable Rust
         uses: actions-rust-lang/setup-rust-toolchain@v2
         with:
           components: rustfmt, clippy
-      - name: Resolve dependencies and create lockfile if missing or stale
+      - name: Require committed, current lockfile
         run: |
-          if [ ! -f Cargo.lock ] || ! cargo metadata --format-version 1 --locked >/dev/null 2>&1; then
-            cargo generate-lockfile
-          fi
-      - name: Normalize and verify formatting
-        run: |
-          cargo fmt --all
-          cargo fmt --all -- --check
+          test -f Cargo.lock
+          cargo metadata --format-version 1 --locked >/dev/null
+      - name: Verify formatting without modifying the checkout
+        run: cargo fmt --all -- --check
       - name: Run workspace tests
         run: cargo test --workspace --locked
       - name: Run Clippy
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: Build release binaries
         run: cargo build --workspace --release --locked
-      - name: Upload validated Cargo.lock
-        uses: actions/upload-artifact@v4
-        with:
-          name: polythink-cargo-lock
-          path: |
-            Cargo.lock
-            crates/
-          if-no-files-found: error
-          retention-days: 1
-
-  commit-lockfile:
-    name: Commit validated Cargo.lock
-    needs: rust
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - name: Check out main
-        uses: actions/checkout@v6
-      - name: Download validated lockfile
-        uses: actions/download-artifact@v4
-        with:
-          name: polythink-cargo-lock
-          path: validated-artifacts
-      - name: Commit lockfile and formatter-normalized sources if changed
-        shell: bash
-        run: |
-          cp validated-artifacts/Cargo.lock Cargo.lock
-          if [ -d validated-artifacts/crates ]; then
-            cp -R validated-artifacts/crates/. crates/
-          fi
-          if [ -n "$(git status --porcelain -- Cargo.lock crates)" ]; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add Cargo.lock crates
-            git commit -m "build: lock dependencies and commit formatted Rust sources"
-            git push
-          fi
