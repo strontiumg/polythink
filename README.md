@@ -8,7 +8,7 @@ An installable, budget-aware multi-agent workflow for plans that need independen
 
 Run this from the project where you want to use PolyThink. It installs the portable skill for the current project; it does not create the full set of native role profiles.
 
-Requires [Node.js 22.20 or later](https://github.com/vercel-labs/skills#requirements). The [Agent Skills CLI](https://github.com/vercel-labs/skills) copies the skill files into Codex's skill directory:
+Requires [Node.js 22.20 or later](https://github.com/vercel-labs/skills). The [Agent Skills CLI](https://github.com/vercel-labs/skills/blob/main/docs/commands.md) copies the skill files into Codex's skill directory:
 
 ```bash
 npx skills add https://github.com/strontiumg/polythink/tree/main/skill --agent codex --yes --copy
