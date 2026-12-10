@@ -4,6 +4,8 @@
 
 ## Context, objective, success criteria, and constraints
 
+## Review mode, selected specialists, and escalation rationale
+
 ## Plan v0 and alternatives considered
 
 ## Selected plan and rationale

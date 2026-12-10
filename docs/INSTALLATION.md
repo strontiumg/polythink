@@ -320,15 +320,16 @@ python3 security_audit.py
 python3 -m unittest discover -s tests -v
 ```
 
-In the host, ask:
+In the host, ask for the adaptive default:
 
 ```text
 Use PolyThink for this task.
 Keep one fixed Lead Thinker.
-Have the ten specialists independently assess the original task,
-then challenge the same Lead one by one.
+Select the three most relevant specialists for an initial independent assessment.
+Have them challenge the same Lead one by one.
 Require a Lead response, same-agent rebuttal, and Lead resolution.
-Run the blind judges before finalizing.
+Run three fresh blind judges before finalizing.
+Escalate to the full ten-specialist, two-round review if risk or unresolved blockers justify it.
 ```
 
 If only one agent responds and no subagents launch, check the host's subagent feature, permission settings, model support, and the installed role profiles.

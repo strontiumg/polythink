@@ -2,7 +2,14 @@
 
 The same Lead handles every exchange. Every specialist gets an independent first position, a challenge, a Lead response, a same-agent rebuttal, and a Lead resolution before the next specialist advances.
 
-## Round 1 — full sequential Lead-versus-agent debates
+## Review mode and panel
+- Mode (ADAPTIVE / QUICK / FULL V14 / DEEP):
+- Selected specialists and why:
+- Specialists not activated and why:
+- Escalation triggers and added rounds/cost:
+Fill only the selected specialists' sections below; mark every other role `not activated`.
+
+## Round 1 — selected sequential Lead-versus-agent debates
 
 ### Agent 1 — Systems Architect
 - Independent assessment:
@@ -84,9 +91,9 @@ The same Lead handles every exchange. Every specialist gets an independent first
 - Lead resolution:
 - Disposition / unresolved item / plan version:
 
-## Round 2 — full re-challenge of latest plan
+## Round 2 — full re-challenge of latest plan (when triggered)
 
-Record the same five stages for all ten specialists. The agent must verify whether prior objections were fixed and identify regressions or material new findings.
+Record the same five stages for each participating specialist. The agent must verify whether prior objections were fixed and identify regressions or material new findings. List specialists not activated and why; use the full ten-agent roster only for FULL V14/DEEP or escalation.
 
 ## Round 3 — optional
 

@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>Many perspectives. One stronger decision.</strong><br/>
-  A portable multi-agent reasoning system built around one fixed Lead, ten independent specialists, adversarial debate, blind review, and benchmark-gated self-improvement.
+  A portable, budget-aware multi-agent reasoning system built around one fixed Lead, a task-selected specialist panel, complete rebuttal cycles, blind review, and benchmark-gated self-improvement.
 </p>
 
 <p align="center">
@@ -31,9 +31,9 @@
 
 ## What is PolyThink?
 
-Most agent workflows ask several models for answers and combine the responses. PolyThink uses a stricter process:
+Most agent workflows ask several models for answers and combine the responses. PolyThink uses a stricter process, with an adaptive panel so ordinary decisions do not pay for the full review:
 
-**One Lead Thinker owns one evolving plan. Ten independent specialists challenge that same Lead individually. The Lead answers each challenge, the same specialist can rebut the answer, and the Lead revises the plan before moving on.**
+**One Lead Thinker owns one evolving plan. Three task-selected specialists challenge that same Lead individually by default. The Lead answers each challenge, the same specialist rebuts the answer, and the Lead revises the plan before moving on.** Higher-stakes decisions, blockers, or explicit requests escalate to the full ten-specialist roster and another complete round.
 
 The team does not vote the answer into existence. It tests assumptions, preserves unresolved disagreements, checks evidence, and sends the final candidate to three fresh blind judges.
 
@@ -44,7 +44,7 @@ A separate Evolution Engine reviews completed work and can propose improvements 
 ```mermaid
 flowchart TD
     U["User task"] --> L["Fixed Lead creates Plan V0"]
-    L --> I["10 specialists think independently"]
+    L --> I["3 selected specialists think independently"]
     I --> A["Compare alternative plans"]
     A --> D["Agent challenges the same Lead"]
     D --> R["Lead responds"]
@@ -67,6 +67,7 @@ flowchart TD
 - **Alternative plans:** competing approaches are compared before the system converges.
 - **Evidence discipline:** facts, assumptions, predictions, and unverified claims are kept distinct.
 - **Blind final review:** three fresh judges inspect the candidate without inheriting the debate history.
+- **Cost-aware escalation:** start with three relevant specialists, then expand the panel or add a full round only when risk, evidence gaps, or unresolved objections justify it.
 - **Controlled self-improvement:** the Evolution Council proposes changes; benchmarks and human approval gate promotion.
 - **Cross-platform core:** one skill and role library can be used across a growing range of coding agents.
 
@@ -173,7 +174,7 @@ The current API runner performs text-only, stateless requests and reconstructs l
 
 PolyThink is beginning a hybrid Rust migration. The existing Markdown skill, 25 role cards, and platform adapters remain intact. The Rust workspace adds a typed debate state machine, SQLite persistence, a CLI, an MCP stdio server, asynchronous Anthropic/OpenAI-compatible provider clients, bounded agent-task scheduling, role-based model routing, and an optional full Lead-versus-ten-specialist workflow through MCP.
 
-**Current scope:** the Rust preview can execute the task-solving loop through `polythink_run_full_workflow`: Lead Plan V0, ten independent assessments, alternative-plan synthesis, sequential one-to-one debates with same-agent rebuttals, three blind judges, final Lead synthesis, and Meta-Evaluator. The separate Evolution Council and benchmark-gated system promotion remain on the V14 Python baseline while the Rust migration continues. The full two-round run is approximately 97 provider calls and requires explicit cost authorization.
+**Current scope:** the Rust preview can execute the task-solving loop through `polythink_run_full_workflow`: Lead Plan V0, ten independent assessments, alternative-plan synthesis, sequential one-to-one debates with same-agent rebuttals, three blind judges, final Lead synthesis, and Meta-Evaluator. This MCP workflow remains the explicit full-review path; the adaptive three-specialist default currently applies to the portable skill protocol, not this Rust tool. The separate Evolution Council and benchmark-gated system promotion remain on the V14 Python baseline while the Rust migration continues. The full two-round run is approximately 97 provider calls and requires explicit cost authorization.
 
 Build and test:
 

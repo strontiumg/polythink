@@ -2,7 +2,7 @@
 
 ## Purpose
 
-`sdk_runtime/run_polythink.py` runs the PolyThink protocol with the Google Antigravity Python SDK's workflow API. The workflow creates reusable multi-turn handles for one Lead and ten core specialists, plus three separate fresh blind judge handles.
+`sdk_runtime/run_polythink.py` runs the FULL V14 PolyThink protocol with the Google Antigravity Python SDK's workflow API. The workflow creates reusable multi-turn handles for one Lead and ten core specialists, plus three separate fresh blind judge handles. The portable skill's ADAPTIVE mode is not yet selectable in this CLI; it defaults to two full rounds (or the `--rounds` value).
 
 ## Runtime sequence
 
