@@ -48,11 +48,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - runner: macos-14
+          - runner: macos-latest
             target: aarch64-apple-darwin
             asset: macos-arm64
             binary: polythink
-          - runner: macos-13
+          - runner: macos-latest
             target: x86_64-apple-darwin
             asset: macos-x64
             binary: polythink
