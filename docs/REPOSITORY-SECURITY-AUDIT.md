@@ -12,6 +12,18 @@ The original Rust workflow regenerated a missing/stale Cargo lockfile, ran `carg
 
 **Remediation in this branch:** CI is read-only. It now requires a committed lockfile, validates it with `cargo metadata --locked`, checks formatting with `cargo fmt --check`, and never commits or pushes source changes. A maintainer must make and review source changes through a pull request.
 
+### Medium — Installer could follow symlinked destination paths
+
+The installer copied and synchronized host skill/agent trees without first rejecting symlinked ancestors or nested symlinks in an existing destination. A pre-existing workspace/global symlink could redirect package writes outside the intended installation tree.
+
+**Remediation in this branch:** the installer now rejects symlinked destination ancestors and symlinks anywhere inside an existing destination tree before copying or writing. Regression tests cover symlinked destination roots and nested symlinks.
+
+### Medium — Legacy migration could write through a symlinked destination
+
+The legacy migration checked the source root but did not reject a symlinked destination root or nested symlinks in an existing destination tree before copying legacy files.
+
+**Remediation in this branch:** migration and archive operations now reject symlinked ancestors and symlinks inside existing destination trees. Regression tests verify that migration refuses a symlinked `.polythink` destination.
+
 ### Medium — Rust dependency advisories were not part of scheduled security CI
 
 The existing security workflow scanned repository secrets and ran CodeQL for Python, but did not run a RustSec advisory audit and CodeQL did not include Rust.
@@ -38,7 +50,7 @@ The repository screenshot showed GitHub warning that `main` was not protected. A
 
 These are not declared vulnerabilities solely from static inspection:
 
-1. Installer destination symlink handling across all host-specific and global install paths.
+1. Time-of-check/time-of-use races during installer and migration writes; symlink path checks reduce risk but do not provide race-free filesystem primitives.
 2. Filesystem race conditions between validation and writes in evolution promotion/rollback.
 3. DNS rebinding and private-network routing for user-configured HTTPS provider endpoints.
 4. End-to-end MCP authorization boundaries when a host shares a workspace with untrusted projects or users.
