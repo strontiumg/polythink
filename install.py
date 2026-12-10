@@ -12,7 +12,19 @@ from pathlib import Path
 PLATFORMS = ("auto", "all", "claude-code", "codex", "antigravity", "opencode", "cursor", "grok", "gemini-cli", "github-copilot", "generic")
 
 
+def assert_safe_destination(destination: Path) -> None:
+    """Reject symlinked ancestors and symlinks inside an existing install tree."""
+    absolute = destination.absolute()
+    for candidate in (absolute, *absolute.parents):
+        if candidate.is_symlink():
+            raise ValueError(f"Refusing symlinked installation path: {candidate}")
+    if destination.is_dir():
+        for child in destination.rglob("*"):
+            if child.is_symlink():
+                raise ValueError(f"Refusing symlink inside installation tree: {child}")
+
 def copy_tree(source: Path, destination: Path, force: bool) -> None:
+    assert_safe_destination(destination)
     if not source.exists():
         raise FileNotFoundError(f"Package source is missing: {source}")
     if destination.exists():
@@ -30,6 +42,7 @@ def sync_tree(source: Path, destination: Path, force: bool) -> None:
     user routing config such as models.json is not part of the source tree and
     is therefore preserved. With --force, only the named destination is reset.
     """
+    assert_safe_destination(destination)
     if not source.exists():
         raise FileNotFoundError(f"Package source is missing: {source}")
     if force and destination.exists():
@@ -61,6 +74,7 @@ def parse_agent(source: Path) -> tuple[str, str, str]:
 
 
 def install_agents(source_dir: Path, destination: Path, platform: str, force: bool) -> int:
+    assert_safe_destination(destination)
     files = sorted(source_dir.glob("*.md"))
     if len(files) != 25:
         raise RuntimeError(f"Expected 25 agent profiles, found {len(files)}")
