@@ -43,6 +43,6 @@ jobs:
       - name: Install stable Rust
         uses: dtolnay/rust-toolchain@stable
       - name: Run shared Python contract tests
-        run: python -m unittest tests.test_runtime_contracts -v
+        run: python -m unittest discover -s tests -p test_runtime_contracts.py -v
       - name: Run Rust contract tests
         run: cargo test --locked -p polythink-core -p polythink-workflow
