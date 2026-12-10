@@ -654,4 +654,28 @@ mod tests {
                 .is_err()
         );
     }
+    #[test]
+    fn task_spec_constructor_matches_shared_python_contract_fixture() {
+        let fixture: serde_json::Value =
+            serde_json::from_str(include_str!("../../../contracts/v1/task-spec.json")).unwrap();
+        let task = &fixture["task_spec"];
+        let objective = task["objective"].as_str().unwrap();
+        let success_criteria = task["success_criteria"]
+            .as_array().unwrap().iter()
+            .map(|value| value.as_str().unwrap().to_owned()).collect();
+        let constraints = task["constraints"]
+            .as_array().unwrap().iter()
+            .map(|value| value.as_str().unwrap().to_owned()).collect();
+
+        let actual = TaskSpec::new(objective, success_criteria, constraints).unwrap();
+        assert_eq!(serde_json::to_value(actual).unwrap(), fixture["expected_normalized"]);
+    }
+
+    #[test]
+    fn task_spec_constructor_rejects_blank_objectives_like_python_contract() {
+        for objective in ["", "   ", "\\n\\t"] {
+            assert!(TaskSpec::new(objective, Vec::new(), Vec::new()).is_err());
+        }
+    }
+
 }
