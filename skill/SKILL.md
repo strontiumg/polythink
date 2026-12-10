@@ -33,6 +33,7 @@ This is a multi-agent reasoning system, not AGI. It cannot guarantee truth, corr
 10. Never claim an agent ran, a source was checked, a calculation was executed, or a test passed unless that actually happened.
 11. For consequential, destructive, financial, legal, security-sensitive, privacy-sensitive, or external actions, use least privilege and require explicit user approval before acting.
 12. If a runtime fails, report the exact missing capability. Resume from the last valid checkpoint; do not pretend that reconstructed context is the exact original agent conversation.
+13. For implementation tasks, use the root-cause and minimal-change review in `references/implementation-discipline.md`. Parallel edits require isolated worktrees or exclusive file ownership.
 
 ## Agent roster
 
@@ -115,6 +116,7 @@ When the Rust PolyThink MCP server exposes `polythink_run_agent_batch` or `polyt
 4. Classify risk and identify which tools are needed: research, supplied-file inspection, calculations, safe code execution, tests, simulations, or primary-source verification.
 5. Select the least expensive mode that can meet the criteria. Use ADAPTIVE by default for decisions and plans; use FULL V14/DEEP for high stakes, explicit requests, or escalation triggers. Use direct reasoning without a panel for routine, low-risk tasks that do not benefit from debate.
 6. Before provider-backed work, estimate calls/cost where possible, state the budget, and obtain explicit authorization for paid calls. Do not silently expand the panel or rounds.
+7. For code changes, include affected callers, the smallest complete patch, execution permissions, and one proportionate verification step in the plan. Read `references/implementation-discipline.md`.
 
 ### Escalation triggers
 
@@ -242,6 +244,7 @@ Read only what the task needs:
 - `references/evidence-standard.md` — evidence ledger and source hierarchy.
 - `references/scoring-and-stop-rules.md` — plan comparison and stopping.
 - `references/owner-review.md` — user annotations, dispositions, and change review.
+- `references/implementation-discipline.md` — root-cause fixes, minimal patches, safe parallel edits, and proportionate checks.
 - `references/memory-and-evaluation.md` — memory, agent measurement, and controlled self-improvement.
 - Custom agent profile `pt-meta-evaluator` (installed using the host platform adapter) — process-only Meta-Evaluator role.
 - `references/sdk-runtime.md` — SDK runtime, checkpointing, resume, and limits.

@@ -28,6 +28,8 @@
 
 ## PolyThink Owner Review status and approved plan version
 
+## Chat-to-Codex handoff stage, approval reference, and execution evidence
+
 ## Unresolved uncertainty and what would change the decision
 
 ## Final confidence and rationale
