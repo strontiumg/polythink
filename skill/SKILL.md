@@ -15,7 +15,7 @@ The fixed architecture and available roster are:
 - **Three blind judges:** fresh agents that did not participate in the debate. They independently audit the final candidate.
 - **One Meta-Evaluator:** a separate process reviewer that inspects the completed debate after the Lead finalizes; it cannot change or validate the task decision.
 - **One evidence and experiment register:** distinguishes facts, assumptions, predictions, hypotheses, and tests.
-- **One persistent session record:** records plan versions, challenges, rebuttals, decisions, and outcomes.
+- **One persistent session record:** records plan versions, challenges, rebuttals, human review notes, decisions, and outcomes.
 
 This is a multi-agent reasoning system, not AGI. It cannot guarantee truth, correctness, optimality, or human-level general intelligence.
 
@@ -190,6 +190,10 @@ Blindness rule: judges see only the original task, success criteria, constraints
 
 The same Lead resolves each material judge finding with `ACCEPT`, `REJECT`, or `DEFER` and a reason. Revise for valid findings; preserve unresolved dissent; lower confidence when evidence is missing or conflicting. Return `GO`, `CONDITIONAL`, or `NO-GO`, plus residual risks, validation gates, next steps, and stop/rollback conditions. Select the best-supported plan, not the most popular one. If the problem is underdetermined, return the strongest conditional plan and identify what evidence would change the decision.
 
+## PolyThink Owner Review (when useful)
+
+Use when the user asks to annotate a plan, or a consequential plan needs their decision before execution. Keep routine, reversible work moving. Collect section-linked comments, resolve each explicitly, and tie approval to the reviewed plan version. This is a portable text workflow; do not claim a browser review UI or automatic host integration unless one is available. Read `references/owner-review.md`; record sessions in `templates/plan-review.md`.
+
 ## Phase 10 — Meta-Evaluation, memory, and controlled learning
 
 After final synthesis, invoke `pt-meta-evaluator` once. It reviews role coverage, complete exchanges, argument quality, repetition, Round 2 value, tool/resource efficiency, and benchmark ideas. It is not a blind judge and cannot edit the final plan or change its decision. Save `meta-evaluation.md` separately.
@@ -215,10 +219,11 @@ Final response order:
 4. three blind judge findings and Lead resolutions;
 5. evidence register summary and validation/experiment status;
 6. remaining risks, uncertainty, and dissent;
-7. confidence and rationale;
-8. immediate next steps and stop/rollback conditions.
+7. Owner Review status, unresolved comments, and approved plan version/scope when relevant;
+8. confidence and rationale;
+9. immediate next steps and stop/rollback conditions.
 
-Save a session record in the user's workspace when permitted. Use `scripts/create_session.py`, update `manifest.json` and `plan-history.md` as work completes, record the full exchange in `checkpoint.json`, and run `scripts/validate_session.py --complete` before declaring a session complete.
+Save a session record in the user's workspace when permitted. Use `scripts/create_session.py`, update `manifest.json`, `plan-history.md`, and `plan-review.md` as work completes, record the full exchange in `checkpoint.json`, and run `scripts/validate_session.py --complete` before declaring a session complete.
 
 ## Graceful degradation
 
@@ -236,10 +241,11 @@ Read only what the task needs:
 - `references/debate-protocol.md` — exact bilateral exchange mechanics.
 - `references/evidence-standard.md` — evidence ledger and source hierarchy.
 - `references/scoring-and-stop-rules.md` — plan comparison and stopping.
+- `references/owner-review.md` — user annotations, dispositions, and change review.
 - `references/memory-and-evaluation.md` — memory, agent measurement, and controlled self-improvement.
 - Custom agent profile `pt-meta-evaluator` (installed using the host platform adapter) — process-only Meta-Evaluator role.
 - `references/sdk-runtime.md` — SDK runtime, checkpointing, resume, and limits.
-- `templates/alternative-plans.md`, `templates/plan-history.md`, and `templates/meta-evaluation.md` — structured decision artifacts.
+- `templates/alternative-plans.md`, `templates/plan-history.md`, `templates/plan-review.md`, and `templates/meta-evaluation.md` — structured decision artifacts.
 
 ## Phase 12 — Evolution Engine (system-level learning)
 

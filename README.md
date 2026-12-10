@@ -54,7 +54,8 @@ flowchart TD
     N -- "Yes" --> D
     N -- "No" --> J["3 fresh blind judges"]
     J --> F["Lead resolves findings and finalizes"]
-    F --> M["Meta-Evaluator reviews process"]
+    F --> CR["Optional Owner Review"]
+    CR --> M["Meta-Evaluator reviews process"]
     M --> E["Optional Evolution Engine"]
     E --> Q["Benchmark, regression, human approval"]
 ```
@@ -67,6 +68,7 @@ flowchart TD
 - **Alternative plans:** competing approaches are compared before the system converges.
 - **Evidence discipline:** facts, assumptions, predictions, and unverified claims are kept distinct.
 - **Blind final review:** three fresh judges inspect the candidate without inheriting the debate history.
+- **PolyThink Owner Review:** users comment on labeled plan sections; the Lead records dispositions and ties approval to a specific plan version.
 - **Cost-aware escalation:** start with three relevant specialists, then expand the panel or add a full round only when risk, evidence gaps, or unresolved objections justify it.
 - **Controlled self-improvement:** the Evolution Council proposes changes; benchmarks and human approval gate promotion.
 - **Cross-platform core:** one skill and role library can be used across a growing range of coding agents.

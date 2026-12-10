@@ -26,6 +26,8 @@
 
 ## Reversibility, checkpoints, approvals, and stop conditions
 
+## PolyThink Owner Review status and approved plan version
+
 ## Unresolved uncertainty and what would change the decision
 
 ## Final confidence and rationale

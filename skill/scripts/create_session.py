@@ -42,6 +42,7 @@ def main() -> int:
     template_map = {
         "plan.md": "plan.md",
         "plan-history.md": "plan-history.md",
+        "plan-review.md": "plan-review.md",
         "debate-log.md": "debate-log.md",
         "evidence-ledger.csv": "evidence-ledger.csv",
         "decision-record.md": "decision-record.md",
