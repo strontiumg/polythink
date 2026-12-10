@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Promote a benchmark-passing candidate into a package source tree after explicit approval."""
+"""Promote a reviewed candidate into allowlisted PolyThink package files after explicit approval.
+
+This does not install software or modify operating-system or host-agent services.
+"""
 from __future__ import annotations
 
 import argparse

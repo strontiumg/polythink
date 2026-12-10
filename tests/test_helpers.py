@@ -243,6 +243,15 @@ class HelperTests(unittest.TestCase):
             ], capture_output=True, text=True, check=True)
             self.assertEqual((base / "skill/SKILL.md").read_text(), "candidate skill")
             release_id = next(line.split(": ", 1)[1] for line in promoted.stdout.splitlines() if line.startswith("Release ID:"))
+            (base / "skill/SKILL.md").write_text("later user edit")
+            blocked = subprocess.run([
+                sys.executable, str(ROOT / "skill/scripts/rollback_candidate.py"),
+                "--package-root", str(base), "--release-id", release_id
+            ], capture_output=True, text=True)
+            self.assertNotEqual(blocked.returncode, 0)
+            self.assertIn("changed since promotion", blocked.stderr)
+            self.assertEqual((base / "skill/SKILL.md").read_text(), "later user edit")
+            (base / "skill/SKILL.md").write_text("candidate skill")
             subprocess.run([
                 sys.executable, str(ROOT / "skill/scripts/rollback_candidate.py"),
                 "--package-root", str(base), "--release-id", release_id
