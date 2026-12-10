@@ -16,6 +16,8 @@ from typing import Any
 from providers import complete, ProviderError
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from polythink_contracts import normalize_task_spec
 AGENT_DIR = ROOT / "agents"
 TASK_AGENTS = [
     "pt-systems-architect", "pt-research-evidence", "pt-domain-specialist", "pt-quantitative-analyst",
@@ -158,7 +160,16 @@ def run(args: argparse.Namespace) -> Path:
         "status": "running", "continuity": "transcript-reconstructed-per-call",
     }, indent=2) + "\n", encoding="utf-8")
 
-    task_context = f"OBJECTIVE:\n{args.problem}\n\nSUCCESS CRITERIA:\n{args.success_criteria}\n\nCONSTRAINTS:\n{args.constraints}"
+    task_spec = normalize_task_spec({
+        "objective": args.problem,
+        "success_criteria": [args.success_criteria],
+        "constraints": [args.constraints],
+    })
+    task_context = (
+        f"OBJECTIVE:\n{task_spec['objective']}\n\n"
+        f"SUCCESS CRITERIA:\n{chr(10).join(task_spec['success_criteria'])}\n\n"
+        f"CONSTRAINTS:\n{chr(10).join(task_spec['constraints'])}"
+    )
     lead_decision_log: list[str] = []
     plan = rt.ask("lead", lead_system(), task_context + "\n\nCreate Plan v0. Include assumptions, phased actions, risks, unknowns, verification, success measures, stop conditions, and confidence rationale.", phase="lead_baseline")
     rt.save("plan-v0.md", plan)
