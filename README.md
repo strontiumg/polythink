@@ -1,12 +1,33 @@
 # PolyThink
 
+An installable, budget-aware multi-agent workflow for plans that need independent challenge, evidence checks, and one clear decision owner.
+
+## Quick start
+
+### Install the portable skill for Codex
+
+Run this from the project where you want to use PolyThink. It installs the portable skill for the current project; it does not create the full set of native role profiles.
+
+Requires [Node.js 22.20 or later](https://github.com/vercel-labs/skills#requirements). The [Agent Skills CLI](https://github.com/vercel-labs/skills) copies the skill files into Codex's skill directory:
+
+```bash
+npx skills add https://github.com/strontiumg/polythink/tree/main/skill --agent codex --yes --copy
+```
+
+For an install shared across projects, add `--global`:
+
+```bash
+npx skills add https://github.com/strontiumg/polythink/tree/main/skill --agent codex --global --yes --copy
+```
+
+The portable skill provides the PolyThink workflow. For native role profiles and supporting files, use the [full installer](docs/INSTALLATION.md). Other routes include the [manual chat pack](manual-chat/README.md) and the optional [provider API runtime](universal_runtime/README.md).
+
 <p align="center">
   <img src="assets/polythink-banner.svg" alt="PolyThink — Many perspectives. One stronger decision." width="100%" />
 </p>
 
 <p align="center">
-  <strong>Many perspectives. One stronger decision.</strong><br/>
-  A portable, budget-aware multi-agent system for plans that need scrutiny, evidence, and a clear decision owner.
+  <strong>Many perspectives. One stronger decision.</strong>
 </p>
 
 <p align="center">
@@ -62,20 +83,7 @@ flowchart TD
 
 PolyThink does not guarantee correctness or claim that more agents automatically produce better results. See the benchmark plan for the evidence required before making quality or market-superiority claims.
 
-## Quick start
-
-### Install the portable skill
-
-From the project where you want to use PolyThink, install the skill with the [Agent Skills CLI](https://github.com/vercel-labs/skills):
-
-```bash
-npx skills add https://github.com/strontiumg/polythink/tree/main/skill \
-  --agent codex --agent claude-code --agent cursor --yes --copy
-```
-
-Add other supported agents with additional `--agent` options. Use `--global` to install for your user instead of the current project. Check the [platform guide](docs/PLATFORM-COMPATIBILITY.md) for current adapter support and host-specific limits.
-
-### Install the complete package
+## Install the complete package
 
 The full installer also creates native agent profiles, role cards, references, templates, and optional runtime files:
 
@@ -85,9 +93,9 @@ cd polythink
 python3 install.py --platform codex --scope global
 ```
 
-Replace `codex` with `all` or another built-in adapter. See [Installation](docs/INSTALLATION.md) for workspace installs and cleanup.
+Replace `codex` with `all` or another built-in adapter. See [Installation](docs/INSTALLATION.md) for workspace installs and cleanup. See the [platform guide](docs/PLATFORM-COMPATIBILITY.md) for supported adapters and host-specific limits.
 
-### Try it
+## Try it
 
 ```text
 Use PolyThink to challenge this plan. Keep the review proportional to the stakes.
