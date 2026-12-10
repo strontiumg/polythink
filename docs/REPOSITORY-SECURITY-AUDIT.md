@@ -28,7 +28,7 @@ The legacy migration checked the source root but did not reject a symlinked dest
 
 The existing security workflow scanned repository secrets and ran CodeQL for Python, but did not run a RustSec advisory audit and CodeQL did not include Rust.
 
-**Remediation in this branch:** add `cargo audit --locked`, extend CodeQL to Python and Rust, and add weekly Dependabot updates for Cargo and GitHub Actions. Findings from dependency auditing must be triaged; an advisory may require a compatible upgrade or documented mitigation.
+**Remediation in this branch:** add `cargo audit`, extend CodeQL to Python and Rust, and add weekly Dependabot updates for Cargo and GitHub Actions. Findings from dependency auditing must be triaged; an advisory may require a compatible upgrade or documented mitigation.
 
 ### Medium — Main-branch protection requires a repository setting
 
