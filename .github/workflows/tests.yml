@@ -27,3 +27,22 @@ jobs:
           python -m compileall -q install.py migrate_legacy.py skill/scripts universal_runtime tests sdk_runtime/run_polythink.py
       - name: Run offline test suite
         run: python -m unittest discover -s tests -v
+
+  runtime-contract-parity:
+    name: Python/Rust contract parity
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install stable Rust
+        uses: dtolnay/rust-toolchain@stable
+      - name: Run shared Python contract tests
+        run: python -m unittest tests.test_runtime_contracts -v
+      - name: Run Rust contract tests
+        run: cargo test --locked -p polythink-core -p polythink-workflow
