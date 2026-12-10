@@ -670,4 +670,15 @@ mod tests {
         );
         assert!(META_EVALUATOR.content.contains("# Identity"));
     }
+    #[test]
+    fn rust_workflow_roster_matches_shared_python_contract_fixture() {
+        let fixture: serde_json::Value =
+            serde_json::from_str(include_str!("../../../contracts/v1/agent-roster.json")).unwrap();
+        let task_agents: Vec<&str> = TASK_AGENTS.iter().map(|agent| agent.id).collect();
+        let judges: Vec<&str> = JUDGES.iter().map(|agent| agent.id).collect();
+        assert_eq!(serde_json::to_value(task_agents).unwrap(), fixture["task_agents"]);
+        assert_eq!(serde_json::to_value(judges).unwrap(), fixture["judges"]);
+        assert_eq!(META_EVALUATOR.id, fixture["meta_evaluator"].as_str().unwrap());
+    }
+
 }
