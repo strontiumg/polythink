@@ -21,7 +21,7 @@ class InstallerSymlinkSafetyTests(unittest.TestCase):
             (workspace / ".polythink").symlink_to(outside, target_is_directory=True)
 
             with self.assertRaises(ValueError):
-                assert_safe_destination(workspace / ".polythink" / "agents")
+                assert_safe_destination(workspace / ".polythink" / "agents", workspace)
             self.assertEqual(list(outside.iterdir()), [])
 
     def test_rejects_symlink_nested_in_existing_destination(self):
@@ -34,7 +34,7 @@ class InstallerSymlinkSafetyTests(unittest.TestCase):
             (destination / "agents").symlink_to(outside, target_is_directory=True)
 
             with self.assertRaises(ValueError):
-                assert_safe_destination(destination)
+                assert_safe_destination(destination, root)
             self.assertEqual(list(outside.iterdir()), [])
 
 
