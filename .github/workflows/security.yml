@@ -51,7 +51,7 @@ jobs:
         with:
           tool: cargo-audit
       - name: Audit locked Rust dependencies
-        run: cargo audit --locked
+        run: cargo audit
 
   codeql:
     name: CodeQL
