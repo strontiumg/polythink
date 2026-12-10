@@ -35,6 +35,20 @@ jobs:
       - name: Run offline Python tests
         run: python -m unittest discover -s tests -v
 
+      - name: Install stable Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Verify Rust formatting
+        run: cargo fmt --all -- --check
+
+      - name: Run Rust workspace tests
+        run: cargo test --workspace --locked
+
+      - name: Run Rust Clippy
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
       - name: Verify tag points to the checked-out commit
         env:
           RELEASE_TAG: ${{ github.ref_name }}
