@@ -1,14 +1,12 @@
 # GitHub repository setup
 
-Suggested repository name: `polythink`
+PolyThink is published as the public [`strontiumg/polythink`](https://github.com/strontiumg/polythink) repository under the MIT License.
 
-For the initial release, create an **empty private repository** unless you have decided to publish the project publicly. Do not initialize it with a README, license, or `.gitignore`; this package already contains those project files.
-
-After creating the repository, connect this local checkout:
+For a fresh clone, use:
 
 ```bash
-git remote add origin https://github.com/<your-account>/polythink.git
-git push -u origin main
+git clone https://github.com/strontiumg/polythink.git
+cd polythink
 ```
 
-Before making the repository public, choose and add an explicit open-source license. No license is included in this initial package, so default copyright applies.
+For an authorized contributor checkout, create a branch, make the change, and open a pull request against `main`. Keep the repository's existing MIT license and public visibility; do not replace or remove `LICENSE`.
