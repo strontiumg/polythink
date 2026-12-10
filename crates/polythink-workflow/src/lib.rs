@@ -92,6 +92,20 @@ struct LeadResolution {
     revised_plan: String,
 }
 
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct PeerSelection {
+    pairs: Vec<PeerPair>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct PeerPair {
+    agent_a: String,
+    agent_b: String,
+    rationale: String,
+}
+
 #[derive(Debug, Error)]
 pub enum WorkflowError {
     #[error("invalid workflow configuration: {0}")]
@@ -221,7 +235,82 @@ This is an independent first-pass assessment. You have not seen the Lead's plan 
         }
     }
 
-    // Phase 3: Lead compares genuinely different approaches and revises the plan.
+    // Phase 3: at most two bounded peer challenges, selected only when useful.
+    let selection_text = call_one(
+        runtime, LEAD_ID, &lead_system,
+        &format!("{task_context}\n\nIndependent assessments:\n{independent_digest}\n\nSelect zero, one, or two disjoint specialist pairs for a peer challenge. Pair only material disagreements or complementary expertise likely to improve the plan. Specialists must not see Plan V0 in this phase. Return JSON only: {{\"pairs\":[{{\"agent_a\":\"registered-id\",\"agent_b\":\"registered-id\",\"rationale\":\"why this pairing matters\"}}]}}. Do not invent agent IDs; if no useful pair, return an empty array.")
+        ,1_500
+    ).await?;
+    let selection: PeerSelection =
+        serde_json::from_str(&selection_text).map_err(|_| WorkflowError::InvalidLeadResolution)?;
+    if selection.pairs.len() > 2 {
+        return Err(WorkflowError::InvalidConfig(
+            "peer challenges are limited to two pairs".into(),
+        ));
+    }
+    let mut paired = std::collections::HashSet::new();
+    let mut peer_digest = String::new();
+    for pair in selection.pairs {
+        if pair.agent_a == pair.agent_b
+            || !paired.insert(pair.agent_a.clone())
+            || !paired.insert(pair.agent_b.clone())
+        {
+            return Err(WorkflowError::InvalidConfig(
+                "peer pairs must use distinct agents".into(),
+            ));
+        }
+        let card_a = TASK_AGENTS
+            .iter()
+            .find(|a| a.id == pair.agent_a)
+            .ok_or_else(|| WorkflowError::InvalidConfig("unknown peer agent".into()))?;
+        let card_b = TASK_AGENTS
+            .iter()
+            .find(|a| a.id == pair.agent_b)
+            .ok_or_else(|| WorkflowError::InvalidConfig("unknown peer agent".into()))?;
+        let assessment_a = session
+            .independent_assessments
+            .iter()
+            .find(|a| a.agent_id == pair.agent_a)
+            .ok_or_else(|| {
+                WorkflowError::InvalidConfig("peer has no independent assessment".into())
+            })?
+            .content
+            .clone();
+        let assessment_b = session
+            .independent_assessments
+            .iter()
+            .find(|a| a.agent_id == pair.agent_b)
+            .ok_or_else(|| {
+                WorkflowError::InvalidConfig("peer has no independent assessment".into())
+            })?
+            .content
+            .clone();
+        let challenge = call_one(runtime, card_a.id, &specialist_system(card_a), &format!("{task_context}\n\nYour independent assessment:\n{assessment_a}\n\nPeer assessment:\n{assessment_b}\n\nChallenge one specific disagreement or overlooked risk. Give reasoning/evidence and what would change your view. Do not see or infer the Lead's plan."), 2_000).await?;
+        let response = call_one(runtime, card_b.id, &specialist_system(card_b), &format!("{task_context}\n\nYour independent assessment:\n{assessment_b}\n\nPeer challenge:\n{challenge}\n\nRespond once: address the reasoning, revise or defend your view, and state uncertainty. No forced consensus."), 2_000).await?;
+        let final_response = call_one(runtime, card_a.id, &specialist_system(card_a), &format!("Your independent assessment:\n{assessment_a}\n\nPeer response:\n{response}\n\nState what you revise, maintain, or leave unresolved, and why."), 1_500).await?;
+        session.add_peer_challenge(
+            &pair.agent_a,
+            &pair.agent_b,
+            &pair.rationale,
+            &challenge,
+            &response,
+            &final_response,
+        )?;
+        writeln!(
+            &mut peer_digest,
+            "## {} ↔ {}\nRationale: {}\nChallenge: {}\nResponse: {}\nFollow-up: {}",
+            pair.agent_a, pair.agent_b, pair.rationale, challenge, response, final_response
+        )
+        .expect("String write cannot fail");
+        checkpoint(session).map_err(WorkflowError::Checkpoint)?;
+    }
+    if peer_digest.is_empty() {
+        peer_digest.push_str(
+            "No peer pair selected; no material complementary/disagreeing pair was identified.",
+        );
+    }
+
+    // Phase 4: Lead compares genuinely different approaches and revises the plan.
     let current_plan = session
         .current_plan
         .as_ref()
@@ -240,6 +329,9 @@ YOUR PLAN V0:
 
 TEN INDEPENDENT SPECIALIST APPROACHES:
 {independent_digest}
+
+BOUNDED PEER CHALLENGE NOTES:
+{peer_digest}
 
 Compare 2–4 genuinely distinct approaches against the same success criteria and hard constraints. Preserve the strongest ideas and create one improved working plan. Return only the complete revised plan as Markdown; do not expose private chain-of-thought."
         ),

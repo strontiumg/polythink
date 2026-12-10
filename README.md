@@ -62,7 +62,7 @@ The portable skill provides the PolyThink workflow. For native role profiles and
 
 Most multi-agent workflows collect answers and average the opinions. PolyThink gives final responsibility to one **Lead Thinker** and asks a small, task-selected panel to challenge one evolving plan.
 
-The default review uses three specialists. Each independently analyzes the task, then challenges the Lead, responds to the Lead's answer, and lets the Lead resolve the rebuttal. Three fresh judges audit the candidate without seeing the debate. The Lead makes the final call and keeps unresolved disagreement visible.
+The default review uses three specialists. Each independently analyzes the task. When two assessments materially conflict or offer useful complementary expertise, the Lead can pair up to two specialists for a short peer challenge before comparing alternatives. Specialists then challenge the Lead one at a time, rebut the Lead's response, and let the Lead resolve the exchange. Three fresh judges audit the candidate without seeing the debate. The Lead makes the final call and keeps unresolved disagreement visible.
 
 High-stakes decisions, material blockers, and explicit requests can escalate to the full ten-specialist process. The default stays lighter when the extra panel is unlikely to change the result.
 
@@ -70,7 +70,8 @@ High-stakes decisions, material blockers, and explicit requests can escalate to 
 flowchart TD
     U["Task, constraints, budget"] --> L["Lead creates Plan v0"]
     L --> S["3 selected specialists think independently"]
-    S --> A["Compare viable alternatives"]
+    S --> X["Up to 2 bounded peer challenges when useful"]
+    X --> A["Compare viable alternatives"]
     A --> D["Sequential challenge ↔ Lead response"]
     D --> B["Same specialist rebuts"]
     B --> P["Lead resolves and versions one plan"]
@@ -85,6 +86,7 @@ flowchart TD
 
 - **One decision owner:** a fixed Lead keeps the plan coherent and answers each challenge.
 - **Independent starts:** specialists see the original task before they see the Lead's plan.
+- **Targeted peer challenge:** up to two useful specialist pairs can surface disagreement before Lead debate; no all-to-all round.
 - **Real rebuttals:** each selected specialist gets to challenge the Lead's response.
 - **Evidence over agreement:** claims retain source, status, uncertainty, and next action.
 - **Fresh blind review:** three judges check logic, evidence, and risk independently.

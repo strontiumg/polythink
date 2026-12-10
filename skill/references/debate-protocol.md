@@ -2,7 +2,15 @@
 
 ## Fixed roles
 
-The root agent remains the one Lead Thinker. Ten core agents maintain specialist identities. They debate the Lead individually and sequentially. No agent-to-agent debate is assumed. Three fresh judges are invoked only after the candidate plan and evidence registers are prepared.
+The root agent remains the one Lead Thinker. Ten core agents maintain specialist identities. They first assess independently, then selected specialists may conduct a bounded peer challenge before sequentially debating the Lead. Three fresh judges are invoked only after the candidate plan and evidence registers are prepared.
+
+## Bounded specialist cross-challenge
+
+After independent assessments and before Lead-versus-specialist debate, the Lead may select up to two pairs of specialists whose independent conclusions materially conflict or whose expertise is complementary. This step is optional in QUICK and may be omitted when no useful pairing exists. Do not run an all-to-all debate.
+
+Each selected pair receives the original task, constraints, success criteria, and the two assessments only. One specialist challenges; the other responds; the first gives one final clarification. They identify a specific disagreement, strongest reasoning or evidence, what would change their view, and any remaining uncertainty. They do not see the Lead's baseline plan during this step. The Lead records the exchange, then uses it alongside all independent assessments to revise the working plan before the existing sequential Lead debate.
+
+Peer discussion is advisory: it does not replace either specialist's independent assessment, the specialist's later one-to-one rebuttal with the Lead, or the three blind judges. Record when no pairing was chosen and why. Cap the step at three agent calls per pair; escalate only if a material unresolved disagreement justifies the added cost.
 
 ## Required bilateral exchange
 

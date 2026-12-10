@@ -25,6 +25,12 @@ class FakeHandle:
     async def __call__(self, prompt: str, schema: dict):
         self.calls.append({"prompt": prompt, "schema": schema})
         props = set(schema.get("properties", {}))
+        if "pairs" in props:
+            return {"pairs": [{"agent_a": "pt-systems-architect", "agent_b": "pt-contrarian", "rationale": "Mocked material disagreement."}], "omission_reason": ""}
+        if "remaining_disagreement" in props:
+            return {"position": "revise", "reasoning": "Peer challenged the assumption.", "evidence_or_falsifier": "Verify the assumption.", "remaining_disagreement": "None."}
+        if "plan_adjustment" in props:
+            return {"summary": "The peer challenge exposed an assumption.", "plan_adjustment": "Add validation.", "unresolved_disagreement": []}
         if "confidence_basis" in props:
             return {
                 "plan_markdown": "# Plan v0\n\nInitial plan with success criteria and validation gates.",
@@ -239,8 +245,8 @@ class WorkflowHarnessTests(unittest.TestCase):
             "pt-simplicity-optimizer",
         ]]
         self.assertEqual(len(core_handles), 10)
-        self.assertTrue(all(len(handle.calls) == 5 for handle in core_handles), "Each specialist should receive independent + challenge/review + rebuttal in both rounds")
-        self.assertEqual(len(registry["lead"].calls), 1 + 1 + (10 * 2 * 2) + 1 + 1)
+        self.assertEqual([len(handle.calls) for handle in core_handles], [7, 5, 5, 5, 5, 5, 6, 5, 5, 5], "Selected pair gets bounded peer review; all specialists retain independent and Lead rebuttal cycles")
+        self.assertEqual(len(registry["lead"].calls), 1 + 1 + 2 + (10 * 2 * 2) + 1 + 1)
         judge_handles = [registry[name] for name in ["pt-judge-logic", "pt-judge-evidence", "pt-judge-risk"]]
         self.assertEqual(len(judge_handles), 3)
         self.assertTrue(all(len(handle.calls) == 1 for handle in judge_handles))
@@ -260,6 +266,8 @@ class WorkflowHarnessTests(unittest.TestCase):
         self.assertEqual(checkpoint["status"], "completed")
         self.assertEqual(len(checkpoint["debate_records"]), 20)
         self.assertEqual(len(checkpoint["audits"]), 3)
+        self.assertEqual(len(checkpoint["peer_records"]), 1)
+        self.assertTrue(checkpoint["peer_stage_complete"])
         self.assertEqual(checkpoint["alternatives"]["working_option"], "Improved")
         self.assertEqual(checkpoint["meta_evaluation"]["adoption_recommendation"], "test_proposal")
         self.assertEqual(checkpoint["evolution_review"]["final"]["recommendation"], "test_candidate")

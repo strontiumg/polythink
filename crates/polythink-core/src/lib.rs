@@ -69,6 +69,17 @@ pub struct IndependentAssessment {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct PeerChallenge {
+    pub agent_a: String,
+    pub agent_b: String,
+    pub rationale: String,
+    pub challenge: String,
+    pub response: String,
+    pub final_response: String,
+    pub created_at_unix_ms: u128,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct BlindAudit {
     pub judge_id: String,
     pub content: String,
@@ -102,6 +113,8 @@ pub struct Session {
     #[serde(default)]
     pub independent_assessments: Vec<IndependentAssessment>,
     #[serde(default)]
+    pub peer_challenges: Vec<PeerChallenge>,
+    #[serde(default)]
     pub exchanges: Vec<DebateExchange>,
     #[serde(default)]
     pub blind_audits: Vec<BlindAudit>,
@@ -133,6 +146,7 @@ impl Session {
             current_plan: None,
             plan_history: Vec::new(),
             independent_assessments: Vec::new(),
+            peer_challenges: Vec::new(),
             exchanges: Vec::new(),
             blind_audits: Vec::new(),
             meta_evaluation: None,
@@ -221,6 +235,80 @@ impl Session {
             content,
             created_at_unix_ms: now_ms(),
         });
+        self.touch();
+        Ok(())
+    }
+
+    pub fn add_peer_challenge(
+        &mut self,
+        agent_a: impl Into<String>,
+        agent_b: impl Into<String>,
+        rationale: impl Into<String>,
+        challenge: impl Into<String>,
+        response: impl Into<String>,
+        final_response: impl Into<String>,
+    ) -> Result<(), CoreError> {
+        if self.status != SessionStatus::Planning || !self.exchanges.is_empty() {
+            return Err(CoreError::InvalidTransition(
+                "peer challenges must precede Lead debate",
+            ));
+        }
+        let peer = PeerChallenge {
+            agent_a: agent_a.into(),
+            agent_b: agent_b.into(),
+            rationale: rationale.into(),
+            challenge: challenge.into(),
+            response: response.into(),
+            final_response: final_response.into(),
+            created_at_unix_ms: now_ms(),
+        };
+        if peer.agent_a == peer.agent_b
+            || peer.agent_a.trim().is_empty()
+            || peer.agent_b.trim().is_empty()
+        {
+            return Err(CoreError::InvalidInput(
+                "peer challenge requires two distinct agents".into(),
+            ));
+        }
+        if self
+            .independent_assessments
+            .iter()
+            .all(|a| a.agent_id != peer.agent_a)
+            || self
+                .independent_assessments
+                .iter()
+                .all(|a| a.agent_id != peer.agent_b)
+        {
+            return Err(CoreError::InvalidInput(
+                "both peer agents must have independent assessments".into(),
+            ));
+        }
+        if self.peer_challenges.len() >= 2
+            || self.peer_challenges.iter().any(|p| {
+                p.agent_a == peer.agent_a
+                    || p.agent_b == peer.agent_a
+                    || p.agent_a == peer.agent_b
+                    || p.agent_b == peer.agent_b
+            })
+        {
+            return Err(CoreError::InvalidInput(
+                "peer challenge limit exceeded or agent already paired".into(),
+            ));
+        }
+        if [
+            &peer.rationale,
+            &peer.challenge,
+            &peer.response,
+            &peer.final_response,
+        ]
+        .iter()
+        .any(|s| s.trim().is_empty())
+        {
+            return Err(CoreError::InvalidInput(
+                "peer challenge record fields must not be empty".into(),
+            ));
+        }
+        self.peer_challenges.push(peer);
         self.touch();
         Ok(())
     }
@@ -588,6 +676,89 @@ mod tests {
         assert!(
             session
                 .add_independent_assessment("pt-contrarian", "Late view")
+                .is_err()
+        );
+    }
+
+    #[test]
+    fn peer_challenges_are_bounded_disjoint_and_precede_lead_debate() {
+        let mut session = sample();
+        session
+            .add_independent_assessment("pt-red-team", "Independent risk view")
+            .unwrap();
+        session
+            .add_independent_assessment("pt-contrarian", "Independent alternative")
+            .unwrap();
+        session
+            .add_independent_assessment("pt-systems-architect", "Architecture view")
+            .unwrap();
+        session
+            .add_independent_assessment("pt-risk-auditor", "Risk view")
+            .unwrap();
+        session
+            .add_independent_assessment("pt-experiment-designer", "Experiment view")
+            .unwrap();
+        session
+            .add_independent_assessment("pt-domain-specialist", "Domain view")
+            .unwrap();
+        session
+            .add_peer_challenge(
+                "pt-red-team",
+                "pt-contrarian",
+                "Material disagreement",
+                "Challenge",
+                "Response",
+                "Clarification",
+            )
+            .unwrap();
+        assert_eq!(session.peer_challenges.len(), 1);
+        session
+            .add_peer_challenge(
+                "pt-systems-architect",
+                "pt-risk-auditor",
+                "Complementary review",
+                "Challenge two",
+                "Response two",
+                "Clarification two",
+            )
+            .unwrap();
+        assert!(
+            session
+                .add_peer_challenge(
+                    "pt-experiment-designer",
+                    "pt-domain-specialist",
+                    "Third pair is over the limit",
+                    "Challenge three",
+                    "Response three",
+                    "Clarification three"
+                )
+                .is_err()
+        );
+        assert!(
+            session
+                .add_peer_challenge(
+                    "pt-red-team",
+                    "pt-contrarian",
+                    "Repeated participant",
+                    "Challenge",
+                    "Response",
+                    "Clarification"
+                )
+                .is_err()
+        );
+        session
+            .begin_exchange(1, "pt-red-team", "Lead challenge")
+            .unwrap();
+        assert!(
+            session
+                .add_peer_challenge(
+                    "pt-red-team",
+                    "pt-contrarian",
+                    "Late",
+                    "Challenge",
+                    "Response",
+                    "Clarification"
+                )
                 .is_err()
         );
     }

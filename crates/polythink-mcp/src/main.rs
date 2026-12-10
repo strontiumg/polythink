@@ -410,7 +410,7 @@ impl PolyThinkServer {
     }
 
     #[tool(
-        description = "Run the complete PolyThink task workflow: Lead Plan V0, ten independent specialists, alternative-plan synthesis, sequential two-way debate rounds against the same Lead, three fresh blind judges, final Lead synthesis, and Meta-Evaluator. Requires .polythink/runtime.json and explicit user approval for provider API costs. Two rounds make approximately 97 model calls."
+        description = "Run the complete PolyThink task workflow: Lead Plan V0, ten independent specialists, up to two selected peer-challenge pairs, alternative-plan synthesis, sequential two-way debate rounds against the same Lead, three fresh blind judges, final Lead synthesis, and Meta-Evaluator. Requires .polythink/runtime.json and explicit user approval for provider API costs. Two rounds make approximately 97 calls before peer review, up to 104 total."
     )]
     async fn polythink_run_full_workflow(
         &self,
