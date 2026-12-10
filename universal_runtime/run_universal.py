@@ -141,6 +141,11 @@ def run(args: argparse.Namespace) -> Path:
     config = json.loads(config_path.read_text(encoding="utf-8"))
     if not isinstance(config, dict):
         raise ProviderError("Provider config root must be a JSON object")
+    task_spec = normalize_task_spec({
+        "objective": args.problem,
+        "success_criteria": [args.success_criteria],
+        "constraints": [args.constraints],
+    })
     state_root = workspace / ".polythink"
     sessions_root = state_root / "sessions"
     for protected in (state_root, sessions_root):
@@ -150,21 +155,16 @@ def run(args: argparse.Namespace) -> Path:
     if not sessions_root.resolve().is_relative_to(workspace):
         raise ProviderError("Runtime session directory resolves outside the selected workspace")
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    session = sessions_root / f"{stamp}-{slugify(args.problem)}"
+    session = sessions_root / f"{stamp}-{slugify(task_spec['objective'])}"
     session.mkdir(parents=True, exist_ok=False)
     rt = Runtime(config, session, timeout=config.get("timeout_seconds", 180))
     (session / "manifest.json").write_text(json.dumps({
-        "version": "14.0.0", "session_id": session.name, "problem": args.problem,
+        "version": "14.0.0", "session_id": session.name, "problem": task_spec["objective"],
         "created_at_utc": datetime.now(timezone.utc).isoformat(), "runtime": "provider-neutral-api",
         "rounds_planned": args.rounds, "task_agents": TASK_AGENTS, "judges": JUDGES,
         "status": "running", "continuity": "transcript-reconstructed-per-call",
     }, indent=2) + "\n", encoding="utf-8")
 
-    task_spec = normalize_task_spec({
-        "objective": args.problem,
-        "success_criteria": [args.success_criteria],
-        "constraints": [args.constraints],
-    })
     task_context = (
         f"OBJECTIVE:\n{task_spec['objective']}\n\n"
         f"SUCCESS CRITERIA:\n{chr(10).join(task_spec['success_criteria'])}\n\n"
