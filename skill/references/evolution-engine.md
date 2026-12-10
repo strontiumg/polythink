@@ -121,7 +121,7 @@ The Evolution Engine must never autonomously:
 - modify its own evaluation code, promotion gates, or rollback mechanism as part of the candidate;
 - declare its own proposal correct without independent benchmark results.
 
-The promotion helper only permits changes under `skill/`, `agents/`, and `sdk_runtime/`. It does not promote installer logic, benchmark/evolution gate scripts, tests, credentials, or safety policy. Any governance change needs a separate human-led review.
+Promotion changes only the reviewed PolyThink package files under `skill/`, `agents/`, and `sdk_runtime/`, after the user inspects the candidate diff, PASS report, and rollback plan and explicitly runs the helper with `--approve`. It is not a system installation: never modify OS services, daemons, startup items, host-agent configuration, permissions, or files outside the package root. The promotion helper excludes installer logic, benchmark/evolution gate scripts, tests, credentials, and safety policy. Any governance change needs a separate human-led review.
 
 ## Commands
 

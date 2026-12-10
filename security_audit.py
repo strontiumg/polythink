@@ -45,7 +45,7 @@ SENSITIVE_NAMES = (
     re.compile(r"^(?:service[-_]account|firebase-adminsdk).*\.json$", re.I),
 )
 SAFE_ENV_EXAMPLES = {".env.example", ".env.sample", ".env.template"}
-SKIP_DIRS = {".git", ".venv", "venv", "node_modules", "__pycache__", ".pytest_cache", ".mypy_cache"}
+SKIP_DIRS = {".git", ".venv", "venv", "node_modules", "target", "__pycache__", ".pytest_cache", ".mypy_cache"}
 
 # One historical negative-test fixture is deliberately shaped like a credential URL.
 # Allow only that exact synthetic value in this one test source path; all other

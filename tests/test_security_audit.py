@@ -34,6 +34,22 @@ class SecurityAuditTests(unittest.TestCase):
             self.assertIn("PASS", proc.stdout)
             self.assertIn("WARNING", proc.stdout)
 
+    def test_rust_build_output_is_skipped(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+            (root / ".gitignore").write_text(
+                ".env\n.env.*\n!.env.example\nmodels.json\n.polythink/\nid_rsa\n"
+                "credentials.json\nprivate.pem\n*.key\n.npmrc\n.netrc\n"
+                "service-account*.json\n/target/\n"
+            )
+            build_output = root / "target/debug/deps"
+            build_output.mkdir(parents=True)
+            (build_output / "compiled.bin").write_bytes(b"x" * 1024 * 1024)
+            proc = self.run_audit(root)
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            self.assertNotIn("target/", proc.stdout)
+
     def test_detects_staged_provider_key_and_private_filename(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
