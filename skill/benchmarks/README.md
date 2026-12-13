@@ -35,6 +35,8 @@ A candidate merits further study only if it meets the predeclared quality margin
 
 The repository now contains one independently blind-scored, three-arm pilot on a single hypothetical website-planning task: [pilot report](../../docs/PAIRED-EVAL-PILOT.md). The revised PolyThink plan scored 20/20 across three reviewers, compared with 18.33/20 for direct reasoning and 19/20 for structured self-critique. This is a descriptive result from one task, not a representative evaluation or evidence of statistical significance or general superiority. The report discloses a caught unverified-license assumption, the correction, approximate session duration, and unavailable cost/token metrics. Do not present this as product-performance proof. Continue with the study plan below, preserve all cases including failures, and use `null` for unavailable cost/token metrics.
 
+A ten-case, all-split smoke evaluation is preregistered in [`registrations/smoke-v1-2026-12-13.json`](registrations/smoke-v1-2026-12-13.json). It has not been run; its exact prompts, criteria, exclusions, arm order, and decision thresholds were committed first. The separate HTTP-cache rehearsal below remains excluded.
+
 A separate HTTP-cache research rehearsal is [logged here](../../docs/PAIRED-EVAL-REHEARSAL.md). It is excluded from comparative evidence because its scoring key was written after the answers were generated. This was a process failure; the registration control above is intended to prevent a repeat.
 
 ## Existing suite
