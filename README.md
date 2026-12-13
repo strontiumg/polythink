@@ -8,7 +8,9 @@ An installable, budget-aware multi-agent workflow for plans that need independen
 
 **Don't upload GitHub's `Code → Download ZIP` file** (usually named `polythink-main.zip`). That's the full source checkout, not the import archive, and its folder layout triggers the “Plugin archive must contain…” error.
 
-This archive contains the portable skill. Native agent profiles and provider API configuration are separate; see the [full installation guide](docs/INSTALLATION.md). Rebuild the archive after changing `skill/` with `python3 tools/package_chatgpt_skill.py`.
+The portable skill workflow is the same in the ChatGPT bundle and an installed skill when they come from the same repository revision. The smaller bundle is scoped to ChatGPT's importer; it does not include optional native role profiles, provider runtimes, or the Rust workspace. The full GitHub source ZIP includes those project files, so archive size alone does not indicate different core skill behavior.
+
+Native agent profiles and provider API configuration are separate; see the [full installation guide](docs/INSTALLATION.md). Rebuild the archive after changing `skill/` with `python3 tools/package_chatgpt_skill.py`.
 
 ## Quick start
 
@@ -149,7 +151,7 @@ Try this on a reversible, non-sensitive planning decision:
 Use PolyThink FOCUS to choose a minimal, accessible landing-page layout for a new developer tool. Constraints: one page, no paid services, mobile-first, and implementable by one developer in a day. Return the selected plan, trade-offs, and unresolved risks.
 ```
 
-See the [observed one-task comparison](docs/EXAMPLE-RUN.md) for actual direct, self-critique, and independent-panel outputs, with unavailable measurements disclosed. It is a qualitative example, not a completed FOCUS run or benchmark result. Do not infer superiority from one task.
+See the [paired blind pilot](docs/PAIRED-EVAL-PILOT.md) for the task, three approaches, review cycles, blind scores, limitations, and unavailable measurements. It is a single hypothetical planning task, not evidence of general superiority. The earlier [qualitative example](docs/EXAMPLE-RUN.md) is a separate reduced trial.
 
 ## Use from ChatGPT and Codex
 
@@ -184,7 +186,7 @@ Read [SECURITY.md](SECURITY.md) before using private code or sensitive task data
 
 The portable skill defines DIRECT, FOCUS, SPRINT, COUNCIL, and DEEP DIVE. The Rust preview currently exposes a fixed full-roster workflow through MCP; it does not yet implement FOCUS selection. The legacy Antigravity SDK runner also uses the full roster. Live provider validation requires configured credentials and a separately authorized request.
 
-The Evolution Engine includes a starter benchmark suite with core, holdout, and regression cases. It does not yet establish that PolyThink outperforms a strong single-agent baseline. See the [paired evaluation protocol](skill/benchmarks/README.md); publish results, including failures, only after the protocol has been run and the raw per-case data is available.
+The Evolution Engine includes a starter benchmark suite with core, holdout, and regression cases. A single-task, three-arm blinded pilot is now documented in [the paired pilot report](docs/PAIRED-EVAL-PILOT.md); it is too small to establish general performance or superiority. See the [paired evaluation protocol](skill/benchmarks/README.md) for the larger study required before making broad claims.
 
 ## Development
 
