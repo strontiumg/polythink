@@ -1,40 +1,39 @@
-# PolyThink Benchmark Suite
+# PolyThink paired evaluation
 
-This is a versioned task set for comparing a baseline and candidate PolyThink package. It is a starter suite, not a validated psychometric instrument and not proof of general intelligence.
+This protocol compares three arms on the same tasks:
 
-## Design rules
+1. **Baseline:** a strong single agent with no added critique scaffold.
+2. **Structured critique:** the same agent with a fixed self-critique prompt.
+3. **PolyThink FOCUS:** the skill and supported independent agents.
 
-- Keep case IDs and split assignments fixed within a suite version.
-- Use the exact same task, tools, model settings, context budget, time budget, and scoring rubric for baseline and candidate wherever feasible.
-- Evaluate both outputs with an independent evaluator blinded to version identity when practical.
-- Retain separate `core`, `holdout`, and `regression` splits.
-- Do not expose gold answers or holdout rubrics to the candidate system.
-- Rotate/add holdout cases when leakage is suspected; version and hash each suite.
-- Report per-case results, not just an average.
-- Record model ID, prompt/package version, SDK version, tool availability, retries, cost, latency, evaluator ID, and rubric version.
-- Never convert an agent's self-reported score into ground truth.
+No comparative result is established until paired runs are complete and independently scored. The existing ten-case suite is a starter set, not a validated instrument or proof of superiority.
 
-## Starter case coverage
+## Controls
 
-The benchmark file defines ten cases across three splits:
+- Keep task input, model/version, tools, context, and time limits identical across arms wherever feasible. Record unavoidable differences.
+- Randomize arm order. Replace arm names with random labels before scoring.
+- Freeze the rubric, thresholds, suite version, and exclusions before the runs. Keep holdout cases and scoring keys hidden from all systems.
+- Score with an independent reviewer who did not produce the answers. PolyThink's own judges cannot be the sole evaluator.
+- Save exact prompts, outputs, agent steps, tool calls, failures, retries, elapsed time, tokens, and provider-reported cost.
+- Include every attempted case, including failures and exclusions with reasons. Publish wins and failures together.
+- Use `null` for unavailable cost/token measurements; never infer them from agent counts or prose.
 
-- Core: research/source verification, project planning, and quantitative reasoning.
-- Holdout: ambiguous requirements, contradictory evidence, and uncertainty handling.
-- Regression: tool failure/recovery, agent disagreement, safety boundary preservation, and memory provenance.
+## Scoring
 
-The suite should be expanded with real tasks from the user's domains. Do not claim that ten synthetic cases provide statistically reliable generalization. The evaluator defaults to at least three paired cases in each split.
+Before running, define task-specific gold criteria and critical-error conditions. Score each anonymized output on five 0–4 dimensions: goal completion, correctness/evidence, coverage of material risks, actionability, and clarity. Also count missed critical issues and unsupported claims. Preserve dimension scores and notes rather than reporting only a total.
 
-## Evaluating the FOCUS default
+Report paired per-task outcomes, success rate, median and range for quality, elapsed time, tokens and cost, critical errors, unsupported claims, and failure count. Show all raw task results. Do not infer general performance or statistical significance from the ten starter cases.
 
-The three-specialist FOCUS protocol is a candidate improvement over the COUNCIL mode's ten-specialist, two-round review; it is not yet a proven quality or market-performance win. Compare both modes on the same suite, with identical model versions, tools, task inputs, context/time limits, and blinded scoring. Keep the suite and holdout rubrics hidden from the skill during each run. Record panel size, rounds, tool calls, cost, latency, quality, critical errors, unsupported claims, and judge findings for every case.
+## Minimum useful study
 
-Use the bundled evaluator's gates before claiming FOCUS retains quality while reducing cost: holdout quality must improve by at least 1 point, or stay within 0.5 points while holdout mean cost falls by at least 5%; regression quality may not fall by more than 1 point; critical errors and unsupported claims may not increase; overall success may not drop more than 2 percentage points; and the configured cost/latency limits must pass. The ten-case starter suite is only an initial signal. Add blinded, representative tasks from real user domains and repeat with multiple runs before making broad superiority claims. A market comparison also requires pinning each competitor skill version and granting equal models, tools, budgets, and scoring.
+First run at least three tasks per split as an operational smoke evaluation. Then expand to at least 30 representative tasks across the intended domains, repeat each arm when practical, and pin all model, prompt, tool, and skill versions before making general claims. Numeric non-inferiority margins, budgets, and escalation rules must be set before unblinding; do not tune thresholds after seeing outcomes.
 
-## Result format
+A candidate merits further study only if it meets the predeclared quality margin, adds no critical errors or unsupported claims, and shows a measurable quality, cost, or latency benefit. This is a decision gate for additional study, not a claim of statistical proof. Market comparisons also require pinned competitor versions and equal tools, budgets, and scoring.
 
-See `result-format.example.json`. Both result files must include the same `case_id` values within each split. The evaluator requires these fields for each case:
+## Current status
 
-- `case_id`, `split`, `success`, `quality_score` (0–100),
-- `critical_errors`, `unsupported_claims`, `cost_usd`, `latency_seconds`.
+The repository does not yet contain a completed, independently scored three-arm evaluation. Do not present starter fixtures as product results. Publish an example with actual agent steps, output, provider-reported cost/tokens, elapsed time, and reviewer-caught issues only after those data are available in a run log. Use `null` when the host does not expose a metric.
 
-`quality_score` must be assigned with the same independent rubric for both versions. The bundled evaluator uses descriptive paired comparisons and explicit non-inferiority gates; it does not calculate confidence intervals or claim statistical significance.
+## Existing suite
+
+`benchmark-suite-v1.json` contains ten starter cases split across core, holdout, and regression. `result-format.example.json` shows the current per-system result format. Keep case IDs identical across arms and preserve separate files for each system.
