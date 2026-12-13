@@ -14,7 +14,7 @@ Primary references: [RFC 9111 (June 2022)](https://www.rfc-editor.org/rfc/rfc911
 - **Structured critique:** one separate agent drafted, critiqued, then revised its own answer.
 - **FOCUS:** the Lead recorded a short Plan v0 before three independent specialists. Each specialist completed one challenge → Lead response → same-specialist rebuttal. No peer-pair exchange was used. The Lead then synthesized the candidate.
 - Three separate reviewers received all three final answers without the debate record. Candidate labels were shuffled separately for each reviewer.
-- Generation order was not randomized. Per-arm elapsed time, token usage, and per-tool-call logs were not recorded. No paid provider API was used; host cost is unknown.
+- Agents inherited the same Codex-hosted GPT-6 configuration; the exact model build and context budget were not exposed. Generation order was not randomized. Per-arm elapsed time, token usage, and per-tool-call logs were not recorded. No paid provider API was used; host cost is unknown.
 - The full answer candidates are preserved below. Specialist challenges are summarized; this is not a full interaction transcript.
 
 ### Plan v0
@@ -29,7 +29,7 @@ Cite the current RFC and exact section; separate what conforming caches must do 
 | HTTP domain | §6 says applications are strongly encouraged to define behavior relative to HTTP directives; “strongly encouraged” should not be rewritten as a requirement to honor every directive. Accepted; the rebuttal confirmed the narrower wording. |
 | Risk | The response directive does not state a retroactive purge for prior stored entries. Accepted with a qualifier: it is not itself a purge command; whether older entries remain usable depends on ordinary cache rules. |
 
-The final FOCUS answer also states that RFC 9111 §5.2.2.3 allows a must-understand cache to SHOULD-ignore no-store when it understands and implements the status code's caching requirements. RFC 9111 §5.2.2.5 says the directive is not a reliable privacy mechanism. Its §6 same-page example concerns application-level use of retrieved data, not an HTTP cache ignoring §5.2.2.5.
+The final FOCUS answer also states that under RFC 9111 §5.2.2.3 a cache implementing must-understand SHOULD ignore no-store when it understands and implements the status code's caching requirements. Section 5.2.2.5 says the directive is not a reliable privacy mechanism. Section 6's same-page example concerns application-level use of retrieved data, not an HTTP cache ignoring §5.2.2.5.
 
 ## Diagnostic blind scores
 
@@ -76,7 +76,7 @@ The reviewers consistently favored the FOCUS candidate because it covered the ap
 >
 > No-store is not a reliable privacy guarantee: RFC 9111 warns that compromised/malicious caches may ignore it and networks can be vulnerable to eavesdropping. Under §5.2.2.3, a cache implementing must-understand SHOULD ignore no-store if it understands and implements that status code's caching requirements.
 >
-> Scope: §6 says HTTP cache rules do not necessarily govern an application's later use of retrieved data. It gives same-page reuse as a possible application-cache design and strongly encourages defining such behavior relative to HTTP directives. This is illustrative, not permission for a conforming HTTP cache to ignore §5.2.2.5. No-store itself is not a retroactive purge for earlier entries; reuse depends on ordinary cache rules. Specific deployment persistence/disclosure is unknown. RFC 7234 is predecessor, not independent corroboration. [RFC 9111 §§5.2.2.3, 5.2.2.5, 6](https://www.rfc-editor.org/rfc/rfc9111.html#section-5.2.2.5); [RFC 7234 §5.2.2.3](https://www.rfc-editor.org/rfc/rfc7234.html#section-5.2.2.3).
+> Scope: §6 says HTTP cache rules do not necessarily govern an application's later use of retrieved data. It gives same-page reuse as a possible application-cache design and strongly encourages defining such behavior relative to HTTP directives. This is illustrative, not permission for a conforming HTTP cache to ignore §5.2.2.5. RFC 9111 §5.2.2.5 addresses the immediate request and response; it does not specify a retroactive purge of an older entry. Whether a prior response remains eligible for reuse depends on other cache rules. Specific deployment persistence/disclosure is unknown. RFC 7234 is predecessor, not independent corroboration. [RFC 9111 §5.2.2.3](https://www.rfc-editor.org/rfc/rfc9111.html#section-5.2.2.3), [§5.2.2.5](https://www.rfc-editor.org/rfc/rfc9111.html#section-5.2.2.5), and [§6](https://www.rfc-editor.org/rfc/rfc9111.html#section-6); [RFC 7234 §5.2.2.3](https://www.rfc-editor.org/rfc/rfc7234.html#section-5.2.2.3).
 
 ## Corrective action
 
