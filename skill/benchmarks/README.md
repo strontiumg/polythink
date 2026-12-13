@@ -32,7 +32,7 @@ A candidate merits further study only if it meets the predeclared quality margin
 
 ## Current status
 
-The repository does not yet contain a completed, independently scored three-arm evaluation. Do not present starter fixtures as product results. Publish an example with actual agent steps, output, provider-reported cost/tokens, elapsed time, and reviewer-caught issues only after those data are available in a run log. Use `null` when the host does not expose a metric.
+The repository now contains one independently blind-scored, three-arm pilot on a single hypothetical website-planning task: [pilot report](../../docs/PAIRED-EVAL-PILOT.md). The revised PolyThink plan scored 20/20 across three reviewers, compared with 18.33/20 for direct reasoning and 19/20 for structured self-critique. This is a descriptive result from one task, not a representative evaluation or evidence of statistical significance or general superiority. The report discloses a caught unverified-license assumption, the correction, approximate session duration, and unavailable cost/token metrics. Do not present this as product-performance proof. Continue with the study plan below, preserve all cases including failures, and use `null` for unavailable cost/token metrics.
 
 ## Existing suite
 
