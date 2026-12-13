@@ -12,6 +12,7 @@ No comparative result is established until paired runs are complete and independ
 
 - Keep task input, model/version, tools, context, and time limits identical across arms wherever feasible. Record unavoidable differences.
 - Randomize arm order. Replace arm names with random labels before scoring.
+- Before any arm starts, commit a registration file with exact prompts, per-case success criteria and critical errors, the rubric, arm-order method, model/tool versions, budgets, thresholds, and exclusions. Record that commit SHA in every result. Do not alter the registration after outputs exist; amendments require a new version, and affected cases are excluded from confirmatory results.
 - Freeze the rubric, thresholds, suite version, and exclusions before the runs. Keep holdout cases and scoring keys hidden from all systems.
 - Score with an independent reviewer who did not produce the answers. PolyThink's own judges cannot be the sole evaluator.
 - Save exact prompts, outputs, agent steps, tool calls, failures, retries, elapsed time, tokens, and provider-reported cost.
@@ -33,6 +34,8 @@ A candidate merits further study only if it meets the predeclared quality margin
 ## Current status
 
 The repository now contains one independently blind-scored, three-arm pilot on a single hypothetical website-planning task: [pilot report](../../docs/PAIRED-EVAL-PILOT.md). The revised PolyThink plan scored 20/20 across three reviewers, compared with 18.33/20 for direct reasoning and 19/20 for structured self-critique. This is a descriptive result from one task, not a representative evaluation or evidence of statistical significance or general superiority. The report discloses a caught unverified-license assumption, the correction, approximate session duration, and unavailable cost/token metrics. Do not present this as product-performance proof. Continue with the study plan below, preserve all cases including failures, and use `null` for unavailable cost/token metrics.
+
+A separate HTTP-cache research rehearsal is [logged here](../../docs/PAIRED-EVAL-REHEARSAL.md). It is excluded from comparative evidence because its scoring key was written after the answers were generated. This was a process failure; the registration control above is intended to prevent a repeat.
 
 ## Existing suite
 
