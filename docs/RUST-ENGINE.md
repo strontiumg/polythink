@@ -31,7 +31,7 @@ The fixed task Lead owns the single evolving plan:
 7. The same Lead resolves judge findings and writes the final plan.
 8. The process-only Meta-Evaluator reviews the debate, but cannot change the task decision.
 
-A two-round run makes approximately **97 provider calls before peer review**, plus one Lead pair-selection call and up to six specialist calls for two peer pairs (about 104 total at maximum). Actual spend depends on model route, input context, output length and provider prices. The MCP tool requires `cost_authorized: true`, set only after explicit user approval.
+The provider-call count varies by selected workflow, configured routes, retries, and optional peer challenges. Do not infer a fixed count from the roster. Use the runtime's recorded provider requests for a run-specific count and cost; model pricing and output length determine spend. The MCP tool requires `cost_authorized: true`, set only after explicit user approval.
 
 ## Evolution Council and proposal lifecycle
 
@@ -42,7 +42,7 @@ The final Evolution Lead recommendation is one of:
 - `keep_current`: do not create/promote a change.
 - `needs_more_evidence`: collect more evidence before changing anything.
 
-A Council run is approximately **53 provider calls**. The MCP tool `polythink_run_evolution_council` requires `cost_authorized: true` after explicit approval. It also requires:
+Evolution Council call count varies with configured routes, retries, and returned output. Use recorded provider requests for run-specific accounting. The MCP tool `polythink_run_evolution_council` requires `cost_authorized: true` after explicit approval. It also requires:
 - a valid `.polythink/runtime.json`;
 - configured provider credentials in the MCP process environment;
 - explicit `target_paths` selected from the Evolution allowlist.

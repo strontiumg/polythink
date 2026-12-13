@@ -70,7 +70,7 @@ The portable skill provides the PolyThink workflow. For native role profiles and
 
 Most multi-agent workflows collect answers and average the opinions. PolyThink gives final responsibility to one **Lead Thinker** and asks a small, task-selected panel to challenge one evolving plan.
 
-The default review uses three specialists. Each independently analyzes the task. When two assessments materially conflict or offer useful complementary expertise, the Lead can pair up to two specialists for a short peer challenge before comparing alternatives. Specialists then challenge the Lead one at a time, rebut the Lead's response, and let the Lead resolve the exchange. Three fresh judges audit the candidate without seeing the debate. The Lead makes the final call and keeps unresolved disagreement visible.
+PolyThink is not the default for every task. Routine, low-risk work should use the host's direct reasoning; start FOCUS only when a decision or plan could materially benefit from independent challenge. FOCUS starts with three specialists, uses peer challenge only when useful, then runs complete rebuttal cycles and three fresh blind reviews. The Lead owns the final decision and keeps unresolved disagreement visible. Before starting, state the selected mode, expected steps, and known cost/latency limits; never imply that review steps ran when the host cannot provide them.
 
 High-stakes decisions, material blockers, and explicit requests can escalate to the full ten-specialist process. The default stays lighter when the extra panel is unlikely to change the result.
 
@@ -104,7 +104,7 @@ flowchart TD
 
 PolyThink does not guarantee correctness or claim that more agents automatically produce better results. See the benchmark plan for the evidence required before making quality or market-superiority claims.
 
-## Install the complete package
+## Optional: install native roles and runtimes
 
 The full installer also creates native agent profiles, role cards, references, templates, and optional runtime files:
 
@@ -133,12 +133,23 @@ and give Codex a versioned plan with one check that can confirm the change.
 
 | Mode | Use when | Review |
 |---|---|---|
-| **FOCUS** (default) | A meaningful decision or plan benefits from challenge | 3 task-selected specialists, complete rebuttal cycles, 3 blind judges |
-| **SPRINT** | The user asks for lower cost or faster guidance | 2 specialists and concise verification; omissions are disclosed |
-| **COUNCIL** | The user requests full review or risk/blockers justify escalation | 10 specialists, two complete rounds, evidence review, 3 blind judges |
+| **DIRECT** (routine default) | Routine, reversible, low-risk work | No panel; normal host reasoning |
+| **FOCUS** | A meaningful decision or plan benefits from challenge | 3 task-selected specialists, rebuttals, 3 blind judges |
+| **SPRINT** | The user prioritizes speed or cost | Reduced two-specialist review; omissions disclosed |
+| **COUNCIL** | Full review is requested or escalation is justified | 10 specialists, two complete rounds, evidence review, 3 blind judges |
 | **DEEP DIVE** | High-impact uncertainty needs more investigation | COUNCIL plus deeper evidence and focused experiments |
 
-Routine, low-risk tasks can use direct reasoning without a panel. Paid provider calls always need explicit cost authorization.
+Routine, low-risk tasks should use direct reasoning without a panel. Choose FOCUS only when expected decision value justifies the added calls and latency. SPRINT is a deliberately reduced review when the user prioritizes speed or cost; disclose omitted checks. COUNCIL and DEEP DIVE are opt-in escalations. Paid provider calls always need explicit cost authorization.
+
+## First run
+
+Try this on a reversible, non-sensitive planning decision:
+
+```text
+Use PolyThink FOCUS to choose a minimal, accessible landing-page layout for a new developer tool. Constraints: one page, no paid services, mobile-first, and implementable by one developer in a day. Return the selected plan, trade-offs, and unresolved risks.
+```
+
+See the [observed one-task comparison](docs/EXAMPLE-RUN.md) for actual direct, self-critique, and independent-panel outputs, with unavailable measurements disclosed. It is a qualitative example, not a completed FOCUS run or benchmark result. Do not infer superiority from one task.
 
 ## Use from ChatGPT and Codex
 
@@ -146,20 +157,18 @@ On chat surfaces without native subagents, use the [manual chat pack](manual-cha
 
 For a ChatGPT-to-Codex handoff, ChatGPT can frame or review the plan while Codex inspects the repository, edits files, and runs commands. This is a documented manual workflow; PolyThink does not claim an automatic connector unless one is separately installed. Codex returns the actual diff, changed files, checks, and failures for review.
 
-## What ships in the repository
+## What is core and what is optional
 
 | Part | Purpose |
 |---|---|
 | Portable Agent Skill | Core workflow and host-neutral operating rules |
-| 10 task specialists | Architecture, evidence, domain, quantitative, operator, risk, and other perspectives |
-| 3 blind judges | Independent logic, evidence, and risk review |
-| Evolution Council | Proposes and tests changes; human approval gates promotion |
-| Session tools and templates | Checkpoints, debate records, evidence, owner review, and plan history |
-| Platform adapters | Native role files for supported agent runtimes |
-| Universal API runtime | Optional provider routing, including compatible local endpoints |
-| Rust engine preview | Typed workflow state, persistence, provider batches, and MCP integration |
+| Role cards and portable templates | Optional supporting material for expanded/manual workflows |
+| Native platform adapters | Optional platform-specific role files; capabilities vary by host |
+| Universal API runtime | Optional provider routing; uses separate API credentials and may cost money |
+| Rust engine preview | Optional implementation with typed workflow state, persistence, provider batches, and MCP integration |
+| Evolution Council and benchmark tools | Optional system-improvement workflow; proposals require evaluation and human approval |
 
-The portable skill is the source of the cross-platform protocol. Host integrations are adapters; they cannot provide capabilities the host itself does not expose.
+Start with the portable skill. Add a runtime or adapter only when you need its specific capability. The portable skill remains the cross-platform protocol source; integrations cannot provide capabilities the host itself does not expose.
 
 ## Privacy, tools, and cost
 
@@ -173,9 +182,9 @@ Read [SECURITY.md](SECURITY.md) before using private code or sensitive task data
 
 ## Current status
 
-The portable skill's FOCUS protocol is implemented. The Rust preview currently exposes a fixed full-roster workflow through MCP; it does not yet implement the skill's three-specialist FOCUS selection. The legacy Antigravity SDK runner also uses the full roster. Live provider validation requires configured credentials and a separately authorized request.
+The portable skill defines DIRECT, FOCUS, SPRINT, COUNCIL, and DEEP DIVE. The Rust preview currently exposes a fixed full-roster workflow through MCP; it does not yet implement FOCUS selection. The legacy Antigravity SDK runner also uses the full roster. Live provider validation requires configured credentials and a separately authorized request.
 
-The Evolution Engine includes a starter benchmark suite with core, holdout, and regression cases. The suite documents paired comparison gates, but it is not proof of statistical significance or superiority over other products. See [benchmark requirements](skill/benchmarks/README.md).
+The Evolution Engine includes a starter benchmark suite with core, holdout, and regression cases. It does not yet establish that PolyThink outperforms a strong single-agent baseline. See the [paired evaluation protocol](skill/benchmarks/README.md); publish results, including failures, only after the protocol has been run and the raw per-case data is available.
 
 ## Development
 
