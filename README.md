@@ -2,6 +2,12 @@
 
 An installable, budget-aware multi-agent workflow for plans that need independent challenge, evidence checks, and one clear decision owner.
 
+## Import into ChatGPT
+
+Download the [ready-to-import PolyThink skill archive](dist/polythink-chatgpt-import.zip), then select it in ChatGPT's skill/plugin import flow. The ZIP uses the recognized `skills/polythink/SKILL.md` layout and includes the skill's references, scripts, benchmarks, and templates.
+
+This is the portable skill bundle. Native agent profiles and provider API configuration are separate; see the [full installation guide](docs/INSTALLATION.md) for those options. To rebuild the archive after changing `skill/`, run `python3 tools/package_chatgpt_skill.py`.
+
 ## Quick start
 
 ### Install the portable skill for Codex
