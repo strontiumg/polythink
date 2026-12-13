@@ -4,9 +4,11 @@ An installable, budget-aware multi-agent workflow for plans that need independen
 
 ## Import into ChatGPT
 
-Download the [ready-to-import PolyThink skill archive](dist/polythink-chatgpt-import.zip), then select it in ChatGPT's skill/plugin import flow. The ZIP uses the recognized `skills/polythink/SKILL.md` layout and includes the skill's references, scripts, benchmarks, and templates.
+**Use the direct import archive:** [Download `polythink-chatgpt-import.zip`](https://raw.githubusercontent.com/strontiumg/polythink/main/dist/polythink-chatgpt-import.zip), then select that file in ChatGPT's plugin import dialog. It contains the required `skills/polythink/SKILL.md` path and the skill's references, scripts, benchmarks, and templates.
 
-This is the portable skill bundle. Native agent profiles and provider API configuration are separate; see the [full installation guide](docs/INSTALLATION.md) for those options. To rebuild the archive after changing `skill/`, run `python3 tools/package_chatgpt_skill.py`.
+**Don't upload GitHub's `Code → Download ZIP` file** (usually named `polythink-main.zip`). That's the full source checkout, not the import archive, and its folder layout triggers the “Plugin archive must contain…” error.
+
+This archive contains the portable skill. Native agent profiles and provider API configuration are separate; see the [full installation guide](docs/INSTALLATION.md). Rebuild the archive after changing `skill/` with `python3 tools/package_chatgpt_skill.py`.
 
 ## Quick start
 
