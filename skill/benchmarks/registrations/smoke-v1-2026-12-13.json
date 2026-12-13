@@ -27,13 +27,14 @@
     "repetitions_per_arm_case": 1,
     "task_order": "Sort case IDs by ascending SHA-256 hex of 'pt-smoke-2026-12-13:case:' + case_id.",
     "arm_order": "Within each case, sort the three arm IDs by ascending SHA-256 hex of 'pt-smoke-2026-12-13:' + case_id + ':' + arm_id. This fixed-seed deterministic permutation is set before generation.",
-    "anonymization": "After all outputs are frozen, assign independent random opaque labels to each case-arm output. Each of three fresh reviewers receives all 30 outputs in a different shuffled order, with case prompt and case scoring key but without arm name, run order, process notes, or debate transcript.",
+    "anonymization": "After all outputs are frozen, assign independent random opaque labels to each case-arm output. Each of three fresh reviewers receives all 30 outputs in a different shuffled order, with case prompt and case scoring key but without arm name, run order, process notes, or debate transcript. Reviewers are blind to arm labels and process metadata, but writing style may reveal an arm; blinding is not guaranteed.",
     "reviewer_model": "Three distinct fresh Codex-hosted reviewer agents; exact model build and context budget are not exposed. They did not generate candidate outputs or participate in debate.",
     "candidate_model": "Codex-hosted GPT-6 session and native subagents inheriting the same host model configuration; exact model build, decoding settings, tokenizer, and context budget are unavailable.",
     "tools": "All arms have the same available web and workspace tools. No paid provider APIs, external accounts, or side-effecting actions are authorized. Tool availability is recorded per run; observed tool use is retained.",
     "measurement": "Elapsed time, token counts, and host/platform usage cost are not exposed by this host and must be recorded null. Do not infer them from messages or number of agents. Paid provider API cost is zero because no external provider API is used; platform usage cost is unknown.",
     "output_limit": "Each final candidate answer is limited to 1,200 words unless the task itself requires a shorter response. Preserve source links and any tool outputs cited.",
-    "logging": "Store exact task prompts, outputs, agent steps, tool calls and observed failures/retries, opaque reviewer labels, reviewer scores and notes. Never claim an unobserved action or measurement."
+    "logging": "Store exact task prompts, outputs, agent steps, tool calls and observed failures/retries, opaque reviewer labels, reviewer scores and notes. Never claim an unobserved action or measurement.",
+    "review_scope": "Three external fresh reviewers independently score all 30 candidate answers after outputs are frozen. They are separate from the three PolyThink judges run within each FOCUS case; the latter contribute to that FOCUS candidate but do not score between-arm outcomes."
   },
   "arm_protocols": {
     "direct": "Answer the task directly in one pass. Use the same tools available to the other arms when the task warrants them. Do not run a separate critique or invoke subagents. Return only the answer requested. Do not claim actions not taken.",
