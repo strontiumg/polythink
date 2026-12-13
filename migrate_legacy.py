@@ -17,6 +17,17 @@ from pathlib import Path
 AGENT_STEMS = [p.stem.replace("pt-", "mt-", 1) for p in sorted((Path(__file__).resolve().parent / "agents").glob("pt-*.md"))]
 
 
+def assert_no_symlink_components(path: Path) -> None:
+    """Reject symlinked ancestors and symlinks in an existing destination tree."""
+    absolute = path.absolute()
+    for candidate in (absolute, *absolute.parents):
+        if candidate.is_symlink():
+            raise ValueError(f"Refusing symlinked migration/archive path: {candidate}")
+    if path.is_dir():
+        for child in path.rglob("*"):
+            if child.is_symlink():
+                raise ValueError(f"Refusing symlink inside migration/archive tree: {child}")
+
 def digest(path: Path) -> str:
     h = hashlib.sha256()
     with path.open("rb") as handle:
@@ -36,6 +47,7 @@ def conflict_name(path: Path) -> Path:
 
 def merge_legacy_tree(source: Path, destination: Path, dry_run: bool = False) -> tuple[int, int, int]:
     copied = identical = conflicts = 0
+    assert_no_symlink_components(destination)
     if not source.exists():
         return copied, identical, conflicts
     if source.is_symlink() or not source.is_dir():
@@ -66,6 +78,7 @@ def merge_legacy_tree(source: Path, destination: Path, dry_run: bool = False) ->
 
 
 def archive_path(path: Path, dry_run: bool = False) -> Path | None:
+    assert_no_symlink_components(path)
     if not path.exists():
         return None
     if path.is_symlink():
@@ -127,7 +140,7 @@ def main() -> int:
     parser.add_argument("--archive-legacy-adapters", action="store_true", help="After migrating state, archive old skill folders and canonical mt-* agent files")
     args = parser.parse_args()
 
-    home = Path.home()
+    home = Path.home().resolve()
     root = args.root.expanduser().resolve() if args.scope == "workspace" else home
     if not root.is_dir():
         parser.error(f"Root is not a directory: {root}")

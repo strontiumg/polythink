@@ -12,7 +12,25 @@ from pathlib import Path
 PLATFORMS = ("auto", "all", "claude-code", "codex", "antigravity", "opencode", "cursor", "grok", "gemini-cli", "github-copilot", "generic")
 
 
-def copy_tree(source: Path, destination: Path, force: bool) -> None:
+def assert_safe_destination(destination: Path, trusted_root: Path) -> None:
+    """Reject symlinked ancestors and symlinks inside an existing install tree."""
+    root = trusted_root.resolve()
+    try:
+        relative = destination.absolute().relative_to(root)
+    except ValueError as error:
+        raise ValueError(f"Installation path is outside its selected root: {destination}") from error
+    candidate = root
+    for part in relative.parts:
+        candidate /= part
+        if candidate.is_symlink():
+            raise ValueError(f"Refusing symlinked installation path: {candidate}")
+    if destination.is_dir():
+        for child in destination.rglob("*"):
+            if child.is_symlink():
+                raise ValueError(f"Refusing symlink inside installation tree: {child}")
+
+def copy_tree(source: Path, destination: Path, force: bool, trusted_root: Path) -> None:
+    assert_safe_destination(destination, trusted_root)
     if not source.exists():
         raise FileNotFoundError(f"Package source is missing: {source}")
     if destination.exists():
@@ -23,13 +41,14 @@ def copy_tree(source: Path, destination: Path, force: bool) -> None:
     shutil.copytree(source, destination, ignore=shutil.ignore_patterns("__pycache__", "*.pyc", ".DS_Store", ".pytest_cache"))
 
 
-def sync_tree(source: Path, destination: Path, force: bool) -> None:
+def sync_tree(source: Path, destination: Path, force: bool, trusted_root: Path) -> None:
     """Update package-managed shared files without deleting user-added files.
 
     This lets a user install another adapter later without `--force`. Existing
     user routing config such as models.json is not part of the source tree and
     is therefore preserved. With --force, only the named destination is reset.
     """
+    assert_safe_destination(destination, trusted_root)
     if not source.exists():
         raise FileNotFoundError(f"Package source is missing: {source}")
     if force and destination.exists():
@@ -60,7 +79,8 @@ def parse_agent(source: Path) -> tuple[str, str, str]:
     return name, description, body
 
 
-def install_agents(source_dir: Path, destination: Path, platform: str, force: bool) -> int:
+def install_agents(source_dir: Path, destination: Path, platform: str, force: bool, trusted_root: Path) -> int:
+    assert_safe_destination(destination, trusted_root)
     files = sorted(source_dir.glob("*.md"))
     if len(files) != 25:
         raise RuntimeError(f"Expected 25 agent profiles, found {len(files)}")
@@ -163,7 +183,7 @@ def main() -> int:
     args = parser.parse_args()
 
     package = Path(__file__).resolve().parent
-    home = Path.home()
+    home = Path.home().resolve()
     root = args.root.expanduser().resolve() if args.scope == "workspace" else home
     if args.scope == "workspace" and (not root.exists() or not root.is_dir()):
         raise ValueError(f"Workspace root is not a directory: {root}")
@@ -187,12 +207,12 @@ def main() -> int:
                 pass
             elif skill_dest.exists():
                 # A compatible host may already have installed this same portable skill.
-                sync_tree(package / "skill", skill_dest, args.force)
+                sync_tree(package / "skill", skill_dest, args.force, root)
             else:
-                copy_tree(package / "skill", skill_dest, args.force)
+                copy_tree(package / "skill", skill_dest, args.force, root)
             shared_skill_dest = skill_dest
         else:
-            copy_tree(package / "skill", skill_dest, args.force)
+            copy_tree(package / "skill", skill_dest, args.force, root)
 
         if platform in ("claude-code", "codex", "antigravity", "opencode", "cursor", "grok", "gemini-cli", "github-copilot"):
             if platform in ("cursor", "grok"):
@@ -202,39 +222,39 @@ def main() -> int:
                 if agents_dest in shared_agent_destinations or already_installed:
                     count = len(expected_profiles)
                 else:
-                    count = install_agents(package / "agents", agents_dest, platform, args.force)
+                    count = install_agents(package / "agents", agents_dest, platform, args.force, root)
                 shared_agent_destinations.add(agents_dest)
             else:
-                count = install_agents(package / "agents", agents_dest, platform, args.force)
+                count = install_agents(package / "agents", agents_dest, platform, args.force, root)
             installed.append(f"{platform}: skill={skill_dest}; agents={agents_dest} ({count} profiles)")
             if platform == "grok":
                 grok_terminal_agents = (root / ".grok" / "agents") if args.scope == "workspace" else (home / ".grok" / "agents")
                 grok_terminal_skill = (root / ".grok" / "skills" / "polythink") if args.scope == "workspace" else (home / ".grok" / "skills" / "polythink")
-                install_agents(package / "agents", grok_terminal_agents, "grok", args.force)
-                copy_tree(package / "skill", grok_terminal_skill, args.force)
+                install_agents(package / "agents", grok_terminal_agents, "grok", args.force, root)
+                copy_tree(package / "skill", grok_terminal_skill, args.force, root)
                 grok_pack = (root / ".polythink" / "grok-pack") if args.scope == "workspace" else (home / ".polythink" / "grok-pack")
-                copy_tree(package / "grok", grok_pack, args.force)
+                copy_tree(package / "grok", grok_pack, args.force, root)
                 installed.append(f"grok: Terminal UI skill={grok_terminal_skill}; agents={grok_terminal_agents}; manual chat pack={grok_pack}")
         else:
-            copy_tree(package / "agents", agents_dest, args.force)
+            copy_tree(package / "agents", agents_dest, args.force, root)
             installed.append(f"generic Agent Skills: skill={skill_dest}; agent cards={agents_dest}")
 
     # Keep canonical Markdown role cards beside the universal runtime. The API runner
     # reads these profiles regardless of which native host adapter was installed.
     common_root = (root / ".polythink") if args.scope == "workspace" else (home / ".polythink")
     canonical_agents_dest = common_root / "agents"
-    sync_tree(package / "agents", canonical_agents_dest, args.force)
+    sync_tree(package / "agents", canonical_agents_dest, args.force, root)
     manual_chat_dest = common_root / "manual-chat"
-    sync_tree(package / "manual-chat", manual_chat_dest, args.force)
+    sync_tree(package / "manual-chat", manual_chat_dest, args.force, root)
 
     # Copy the provider-neutral runtime once per installation scope.
     legacy_sdk_dest = common_root / "sdk_runtime"
-    sync_tree(package / "sdk_runtime", legacy_sdk_dest, args.force)
+    sync_tree(package / "sdk_runtime", legacy_sdk_dest, args.force, root)
 
     runtime_dest = common_root / "universal_runtime"
     user_models_config = runtime_dest / "models.json"
     saved_models_config = user_models_config.read_bytes() if user_models_config.is_file() else None
-    sync_tree(package / "universal_runtime", runtime_dest, args.force)
+    sync_tree(package / "universal_runtime", runtime_dest, args.force, root)
     if saved_models_config is not None:
         (runtime_dest / "models.json").write_bytes(saved_models_config)
     example_dest = runtime_dest / "models.example.json"
@@ -242,7 +262,7 @@ def main() -> int:
         shutil.copy2(package / "universal_runtime" / "models.example.json", example_dest)
 
     integration_dest = common_root / "integrations"
-    sync_tree(package / "integrations", integration_dest, args.force)
+    sync_tree(package / "integrations", integration_dest, args.force, root)
 
     print("PolyThink V14 installation complete.")
     print(f"Scope: {args.scope}")

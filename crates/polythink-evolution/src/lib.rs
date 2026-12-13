@@ -728,22 +728,36 @@ pub fn is_eligible_target(path: &str) -> bool {
         return false;
     }
     if path.starts_with("agents/") {
+        if candidate.components().count() != 2 {
+            return false;
+        }
         let protected = [
             "agents/pt-evolution-lead.md",
             "agents/pt-evo-adversarial-reviewer.md",
             "agents/pt-evo-benchmark-specialist.md",
             "agents/pt-evo-independent-evaluator.md",
         ];
-        return !protected.contains(&path);
+        let filename = candidate
+            .file_name()
+            .and_then(|name| name.to_str())
+            .unwrap_or_default();
+        return filename.starts_with("pt-")
+            && filename.ends_with(".md")
+            && !protected.contains(&path);
     }
     if path.starts_with("skill/references/") {
-        return path != "skill/references/evolution-engine.md" && path.ends_with(".md");
+        return candidate.components().count() == 3
+            && path != "skill/references/evolution-engine.md"
+            && path.ends_with(".md");
     }
     if path.starts_with("skill/templates/") {
-        return !path.starts_with("skill/templates/evolution") && path.ends_with(".md");
+        return candidate.components().count() == 3
+            && !path.starts_with("skill/templates/evolution")
+            && path.ends_with(".md");
     }
     if path.starts_with("sdk_runtime/") {
-        return !path.contains("/scripts/")
+        return candidate.components().count() == 2
+            && !path.contains("/scripts/")
             && !path.contains("/security")
             && [".md", ".toml", ".json", ".py"]
                 .iter()
@@ -857,7 +871,7 @@ impl EvolutionStore {
                     "target path is duplicated, protected, or not eligible: {relative}"
                 )));
             }
-            let path = self.workspace.join(relative);
+            let path = self.workspace_target_path(relative)?;
             if path.is_symlink() || !path.is_file() {
                 return Err(EvolutionError::InvalidInput(format!(
                     "target must be an existing regular file: {relative}"
@@ -914,7 +928,7 @@ impl EvolutionStore {
                     change.target_path
                 )));
             }
-            let active = self.workspace.join(&change.target_path);
+            let active = self.workspace_target_path(&change.target_path)?;
             if active.is_symlink()
                 || !active.is_file()
                 || sha256_file(&active)? != change.base_sha256
@@ -1021,6 +1035,21 @@ impl EvolutionStore {
                 "candidate manifest does not match proposal".into(),
             ));
         }
+        for change in &proposal.changes {
+            let matching: Vec<_> = manifest
+                .changes
+                .iter()
+                .filter(|entry| entry.path == change.target_path)
+                .collect();
+            if matching.len() != 1
+                || matching[0].base_sha256 != change.base_sha256
+                || matching[0].candidate_sha256 != sha256_bytes(change.proposed_content.as_bytes())
+            {
+                return Err(EvolutionError::PromotionBlocked(
+                    "candidate manifest contents do not match the saved proposal".into(),
+                ));
+            }
+        }
 
         let release_id = format!("REL-{}", Uuid::new_v4());
         let release_dir = self.root.join("releases").join(&release_id);
@@ -1043,7 +1072,7 @@ impl EvolutionStore {
                     entry.path
                 )));
             }
-            let current = self.workspace.join(&entry.path);
+            let current = self.workspace_target_path(&entry.path)?;
             let candidate = candidate_dir.join("files").join(&entry.path);
             if !current.is_file() || current.symlink_metadata()?.file_type().is_symlink() {
                 return Err(EvolutionError::PromotionBlocked(format!(
@@ -1096,7 +1125,7 @@ impl EvolutionStore {
 
         let mut promoted = Vec::new();
         for entry in &manifest.changes {
-            let destination = self.workspace.join(&entry.path);
+            let destination = self.workspace_target_path(&entry.path)?;
             let source = candidate_dir.join("files").join(&entry.path);
             match atomic_replace(&source, &destination) {
                 Ok(()) => promoted.push(entry.path.clone()),
@@ -1128,6 +1157,11 @@ impl EvolutionStore {
         let release_dir = self.root.join("releases").join(release_id);
         let receipt_path = release_dir.join("release-receipt.json");
         let mut receipt: ReleaseReceipt = serde_json::from_slice(&fs::read(&receipt_path)?)?;
+        if fs::symlink_metadata(&release_dir)?.file_type().is_symlink() {
+            return Err(EvolutionError::PromotionBlocked(
+                "release directory must not be a symlink".into(),
+            ));
+        }
         if receipt.rolled_back {
             return Err(EvolutionError::PromotionBlocked(
                 "release has already been rolled back".into(),
@@ -1139,7 +1173,7 @@ impl EvolutionStore {
                     "release receipt contains protected path".into(),
                 ));
             }
-            let destination = self.workspace.join(&change.path);
+            let destination = self.workspace_target_path(&change.path)?;
             if destination.is_symlink() || !destination.is_file() {
                 return Err(EvolutionError::PromotionBlocked(format!(
                     "rollback target missing or symlinked: {}",
@@ -1164,7 +1198,29 @@ impl EvolutionStore {
                     change.path
                 )));
             }
+            if change.backup_relative_path != format!("backup/{}", change.path) {
+                return Err(EvolutionError::PromotionBlocked(format!(
+                    "release receipt backup path does not match target: {}",
+                    change.path
+                )));
+            }
             let backup = release_dir.join(&change.backup_relative_path);
+            if backup.is_symlink() {
+                return Err(EvolutionError::PromotionBlocked(format!(
+                    "rollback backup is symlinked: {}",
+                    change.path
+                )));
+            }
+            let canonical_backup_parent = backup
+                .parent()
+                .ok_or_else(|| EvolutionError::PromotionBlocked("backup has no parent".into()))?
+                .canonicalize()?;
+            if !canonical_backup_parent.starts_with(release_dir.canonicalize()?) {
+                return Err(EvolutionError::PromotionBlocked(format!(
+                    "rollback backup escapes release directory: {}",
+                    change.path
+                )));
+            }
             if sha256_file(&backup)? != change.base_sha256 {
                 return Err(EvolutionError::PromotionBlocked(format!(
                     "backup hash mismatch: {}",
@@ -1173,7 +1229,7 @@ impl EvolutionStore {
             }
         }
         for change in &receipt.changes {
-            let destination = self.workspace.join(&change.path);
+            let destination = self.workspace_target_path(&change.path)?;
             let backup = release_dir.join(&change.backup_relative_path);
             atomic_replace(&backup, &destination)?;
         }
@@ -1191,6 +1247,29 @@ impl EvolutionStore {
             }),
         )?;
         Ok(receipt)
+    }
+
+    fn workspace_target_path(&self, relative: &str) -> Result<PathBuf, EvolutionError> {
+        if !is_eligible_target(relative) {
+            return Err(EvolutionError::InvalidInput(format!(
+                "target path is not eligible: {relative}"
+            )));
+        }
+        let mut path = self.workspace.clone();
+        for component in Path::new(relative).components() {
+            let Component::Normal(part) = component else {
+                return Err(EvolutionError::InvalidInput(format!(
+                    "target path is not normalized: {relative}"
+                )));
+            };
+            path.push(part);
+            if fs::symlink_metadata(&path)?.file_type().is_symlink() {
+                return Err(EvolutionError::Storage(format!(
+                    "target path contains a symlink: {relative}"
+                )));
+            }
+        }
+        Ok(path)
     }
 }
 
@@ -1447,6 +1526,41 @@ mod tests {
     }
 
     #[test]
+    fn rollback_rejects_receipt_retargeting_backup_outside_release() {
+        let temp = tempfile::tempdir().unwrap();
+        let agents = temp.path().join("agents");
+        fs::create_dir_all(&agents).unwrap();
+        fs::write(agents.join("pt-research-evidence.md"), "# baseline\n").unwrap();
+        let store = EvolutionStore::open_workspace(temp.path()).unwrap();
+        let run = sample_run(temp.path());
+        store.save_run(&run).unwrap();
+        let receipt = store
+            .promote_candidate("EV-test-001", &passing_report(), true)
+            .unwrap();
+
+        let receipt_path = store
+            .root()
+            .join("releases")
+            .join(&receipt.release_id)
+            .join("release-receipt.json");
+        let mut saved: ReleaseReceipt =
+            serde_json::from_slice(&fs::read(&receipt_path).unwrap()).unwrap();
+        saved.changes[0].backup_relative_path = "../../outside.md".into();
+        fs::write(&receipt_path, serde_json::to_vec_pretty(&saved).unwrap()).unwrap();
+
+        assert!(store.rollback(&receipt.release_id).is_err());
+        assert_eq!(
+            fs::read(agents.join("pt-research-evidence.md")).unwrap(),
+            fs::read(
+                store
+                    .root()
+                    .join("candidates/EV-test-001/files/agents/pt-research-evidence.md")
+            )
+            .unwrap()
+        );
+    }
+
+    #[test]
     fn promotion_rejects_candidate_manifest_tampering() {
         let temp = tempfile::tempdir().unwrap();
         let agents = temp.path().join("agents");
@@ -1474,6 +1588,45 @@ mod tests {
     }
 
     #[test]
+    fn promotion_rejects_manifest_retargeting_to_another_eligible_file() {
+        let temp = tempfile::tempdir().unwrap();
+        let agents = temp.path().join("agents");
+        fs::create_dir_all(&agents).unwrap();
+        fs::write(agents.join("pt-research-evidence.md"), "# baseline\n").unwrap();
+        let second_target = agents.join("pt-red-team.md");
+        fs::write(&second_target, "# second baseline\n").unwrap();
+        let store = EvolutionStore::open_workspace(temp.path()).unwrap();
+        let run = sample_run(temp.path());
+        store.save_run(&run).unwrap();
+
+        let candidate_content = b"# retargeted candidate\n";
+        let candidate_path = store
+            .root()
+            .join("candidates/EV-test-001/files/agents/pt-red-team.md");
+        write_new_file(&candidate_path, candidate_content).unwrap();
+        let manifest_path = store.root().join("candidates/EV-test-001/manifest.json");
+        let mut manifest: serde_json::Value =
+            serde_json::from_slice(&fs::read(&manifest_path).unwrap()).unwrap();
+        manifest["changes"][0]["path"] = serde_json::json!("agents/pt-red-team.md");
+        manifest["changes"][0]["base_sha256"] =
+            serde_json::json!(sha256_file(&second_target).unwrap());
+        manifest["changes"][0]["candidate_sha256"] =
+            serde_json::json!(sha256_bytes(candidate_content));
+        fs::write(
+            &manifest_path,
+            serde_json::to_vec_pretty(&manifest).unwrap(),
+        )
+        .unwrap();
+
+        assert!(
+            store
+                .promote_candidate("EV-test-001", &passing_report(), true)
+                .is_err()
+        );
+        assert_eq!(fs::read(&second_target).unwrap(), b"# second baseline\n");
+    }
+
+    #[test]
     fn path_allowlist_blocks_governance_and_runtime_controls() {
         assert!(is_eligible_target("agents/pt-research-evidence.md"));
         assert!(is_eligible_target("skill/references/workflow.md"));
@@ -1482,5 +1635,32 @@ mod tests {
         assert!(!is_eligible_target("skill/references/evolution-engine.md"));
         assert!(!is_eligible_target("../Cargo.toml"));
         assert!(!is_eligible_target(".github/workflows/rust.yml"));
+        assert!(!is_eligible_target("agents/.git/config"));
+        assert!(!is_eligible_target("agents/other-file.txt"));
+        assert!(!is_eligible_target("skill/references/.git/config.md"));
+        assert!(!is_eligible_target("sdk_runtime/nested/config.json"));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn target_loading_rejects_symlinked_parent_inside_workspace() {
+        use std::os::unix::fs::symlink;
+
+        let temp = tempfile::tempdir().unwrap();
+        let git = temp.path().join(".git");
+        fs::create_dir_all(&git).unwrap();
+        fs::write(
+            git.join("pt-research-evidence.md"),
+            "private repository data",
+        )
+        .unwrap();
+        symlink(&git, temp.path().join("agents")).unwrap();
+        let store = EvolutionStore::open_workspace(temp.path()).unwrap();
+
+        assert!(
+            store
+                .load_target_files(&["agents/pt-research-evidence.md".into()])
+                .is_err()
+        );
     }
 }
