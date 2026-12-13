@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "task_spec": {
+    "objective": "  Compare two implementation strategies  ",
+    "success_criteria": [
+      "Both strategies pass the same acceptance tests.",
+      "No existing public behavior regresses."
+    ],
+    "constraints": [
+      "Preserve the current public API.",
+      "Do not require provider credentials for offline tests."
+    ]
+  },
+  "expected_normalized": {
+    "objective": "Compare two implementation strategies",
+    "success_criteria": [
+      "Both strategies pass the same acceptance tests.",
+      "No existing public behavior regresses."
+    ],
+    "constraints": [
+      "Preserve the current public API.",
+      "Do not require provider credentials for offline tests."
+    ]
+  }
+}

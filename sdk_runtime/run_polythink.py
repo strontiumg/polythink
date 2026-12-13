@@ -12,6 +12,10 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+REPO_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO_ROOT))
+from polythink_contracts import normalize_task_spec
+
 
 AGENTS = [
     ("pt-systems-architect", "Systems Architect", "Architecture, dependencies, interfaces, scalability, sequencing, and maintainability."),
@@ -184,6 +188,25 @@ async def run(args: argparse.Namespace) -> Path:
         problem = args.problem.strip()
         rounds = args.rounds
 
+    criteria_value = args.success_criteria or (
+        resume_state.get("success_criteria") if resume_state else
+        "Infer measurable criteria; identify assumptions explicitly."
+    )
+    constraints_value = args.constraints or (
+        resume_state.get("constraints") if resume_state else
+        "No extra constraints provided; label assumptions."
+    )
+    criteria_values = [criteria_value] if isinstance(criteria_value, str) and criteria_value else (criteria_value or [])
+    constraints_values = [constraints_value] if isinstance(constraints_value, str) and constraints_value else (constraints_value or [])
+    task_spec = normalize_task_spec({
+        "objective": problem,
+        "success_criteria": criteria_values,
+        "constraints": constraints_values,
+    })
+    problem = task_spec["objective"]
+    criteria_value = "\n".join(task_spec["success_criteria"])
+    constraints_value = "\n".join(task_spec["constraints"])
+
     subagents = []
     for name, title, focus in AGENTS:
         kwargs = {
@@ -278,9 +301,9 @@ async def run(args: argparse.Namespace) -> Path:
             script_path=str(workflow_script),
             description="PolyThink V14: fixed Lead debates ten specialists, receives three blind audits, runs process evaluation, and optionally performs a separate Evolution Council review.",
             args={
-                "task": resume_state.get("task") if resume_state else problem,
-                "success_criteria": args.success_criteria or (resume_state.get("success_criteria") if resume_state else "Infer measurable criteria; identify assumptions explicitly."),
-                "constraints": args.constraints or (resume_state.get("constraints") if resume_state else "No extra constraints provided; label assumptions."),
+                "task": problem,
+                "success_criteria": criteria_value,
+                "constraints": constraints_value,
                 "rounds": rounds,
                 "session_dir": str(session_dir),
                 "resume_checkpoint": resume_payload,
